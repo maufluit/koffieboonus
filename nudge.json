@@ -7,8 +7,9 @@
     "nubij: op een merkpagina een regel 'Nu bij: ...' met de supermarkten.",
     "goedkoopste: /goedkoopste-koffie/ krijgt een korte inleiding met één regel per soort; combinatieacties ('pak 500 gram of zak 54 stuks') tellen niet mee in de goedkoopste-lijsten.",
     "laatstedag: bij een aanbieding die vandaag afloopt staat 'laatste dag', bij morgen 'nog 2 dagen'.",
-    "kiloprijs (29 nov, onderzoek keuzearchitectuur): de prijs per kilo, cup, pad, portie of liter is het grootste getal op de regel, met de normale prijs per eenheid doorgestreept ernaast (alleen bij één product met bekende normale prijs).",
-    "uitgelicht (29 nov): op een pagina met één soort eenheid staat de aanbieding met de laagste prijs per eenheid bovenaan, met een groene rand, als er minstens 3 aanbiedingen met die eenheid zijn. Daaronder blijft de sortering op korting. Gemengde pagina's (zoals de homepage): niets."
+    "kiloprijs (29 nov, onderzoek keuzearchitectuur): de prijs per kilo, cup, pad, portie of liter is het grootste getal op de regel, met de normale prijs per eenheid doorgestreept ernaast (alleen bij één product met bekende normale prijs). Is de pakprijs hetzelfde bedrag als de prijs per eenheid, dan valt de pakprijs weg (niet dubbel). Op de telefoon: één groot getal, pakprijs klein en grijs eronder, geen doorgestreepte prijzen, winkel en datum op één regel.",
+    "uitgelicht (29 nov): op een pagina met één soort eenheid staat de aanbieding met de laagste prijs per eenheid bovenaan, met een groene rand, als er minstens 3 aanbiedingen met die eenheid zijn. Daaronder blijft de sortering op korting. Gemengde pagina's (zoals de homepage): niets.",
+    "rustig (29 nov): op de telefoon '13 producten' in plaats van '13 producten in deze actie', en 'laatste dag' donker in plaats van rood."
   ],
   "aan": true,
   "label": true,
@@ -18,5 +19,6 @@
   "goedkoopste": true,
   "laatstedag": true,
   "kiloprijs": true,
-  "uitgelicht": true
+  "uitgelicht": true,
+  "rustig": true
 }

@@ -5,7 +5,7 @@ import fs from "node:fs";
 let C = { aan: false };
 try { C = { ...C, ...JSON.parse(fs.readFileSync(process.env.KB_NUDGE || "nudge.json", "utf8")) }; } catch { /* geen bestand = uit */ }
 const on = k => C.aan === true && C[k] === true;
-export const NU = { label: on("label"), eerstescherm: on("eerstescherm"), sprong: on("sprong"), nubij: on("nubij"), goedkoopste: on("goedkoopste"), laatstedag: on("laatstedag"), kiloprijs: on("kiloprijs"), uitgelicht: on("uitgelicht") };
+export const NU = { label: on("label"), eerstescherm: on("eerstescherm"), sprong: on("sprong"), nubij: on("nubij"), goedkoopste: on("goedkoopste"), laatstedag: on("laatstedag"), rustig: on("rustig"), kiloprijs: on("kiloprijs"), uitgelicht: on("uitgelicht") };
 
 // Combinatieactie: één prijs voor verschillende soorten verpakkingen ("pak 500 gram of zak 54 stuks").
 // De prijs per kilo of per stuk is dan niet zeker, dus zo'n actie hoort niet bovenaan een goedkoopste-lijst.
@@ -55,6 +55,18 @@ export function nudgeInject(tpl) {
       + "@media (max-width:860px){.pr:has(.ppu){flex-direction:column;align-items:flex-start;row-gap:1px}.pr .ppu{order:-1;font-size:18px}"
       + ".pr:has(.ppu) .pnow{font-size:13px;font-weight:400;color:var(--mute)}.ppu .regpp,.pr:has(.ppu) .pnow s{display:none}.pr .best{margin-top:2px;font-size:12px}"
       + ".row{grid-template-areas:\"name act\" \"who who\" \"pr go\"}.who .wd{margin-left:2px}}";
+  }
+  if (NU.kiloprijs) {
+    // Niet dubbel (wens Maurits 29 nov): is de pakprijs hetzelfde bedrag als de prijs per eenheid ("vanaf 2 voor €7,99" en
+    // "vanaf €7,99 per kilo"), dan laten we de pakprijs weg. Het rode vak ("1+1 gratis") zegt al hoe je aan die prijs komt.
+    rep('<div class="pr">${price}${ppLine}', '<div class="pr">${allPP&&(price.match(/€[\\d,]+/)||[""])[0]===fmtPP(lowest)?"":price}${ppLine}');
+  }
+  if (NU.rustig) {
+    // Telefoon rustiger (akkoord Maurits 29 nov): "13 producten" in plaats van "13 producten in deze actie",
+    // en "laatste dag" donker in plaats van rood (het rode vak met de korting valt dan meer op).
+    rep('data-n="${n}">${n} producten in deze actie</button>', 'data-n="${n}">${n} producten<span class="ida"> in deze actie</span></button>');
+    rep('b.textContent=b.dataset.n+" producten in deze actie"', 'b.innerHTML=b.dataset.n+\' producten<span class="ida"> in deze actie</span>\'');
+    css += "@media (max-width:860px){.tog .ida{display:none}.last{color:var(--ink)}}";
   }
   if (NU.uitgelicht) {
     // Onderzoek 29 nov (defaults, positie-bias): op een pagina met één soort eenheid staat de laagste prijs per kilo/cup/pad
