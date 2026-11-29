@@ -5,7 +5,7 @@ import fs from "node:fs";
 let C = { aan: false };
 try { C = { ...C, ...JSON.parse(fs.readFileSync(process.env.KB_NUDGE || "nudge.json", "utf8")) }; } catch { /* geen bestand = uit */ }
 const on = k => C.aan === true && C[k] === true;
-export const NU = { label: on("label"), eerstescherm: on("eerstescherm"), sprong: on("sprong"), nubij: on("nubij"), goedkoopste: on("goedkoopste"), laatstedag: on("laatstedag") };
+export const NU = { label: on("label"), eerstescherm: on("eerstescherm"), sprong: on("sprong"), nubij: on("nubij"), goedkoopste: on("goedkoopste"), laatstedag: on("laatstedag"), kiloprijs: on("kiloprijs"), uitgelicht: on("uitgelicht") };
 
 // Combinatieactie: één prijs voor verschillende soorten verpakkingen ("pak 500 gram of zak 54 stuks").
 // De prijs per kilo of per stuk is dan niet zeker, dus zo'n actie hoort niet bovenaan een goedkoopste-lijst.
@@ -42,6 +42,26 @@ export function nudgeInject(tpl) {
     rep(' · ${esc(d.until)}</span>', ' · ${esc(d.until)}${lastTxt(d)?` <b class="last">${lastTxt(d)}</b>`:""}</span>');
     rep('${esc(d.until)}</div></div><div class="pr">', '${esc(d.until)}${lastTxt(d)?` <b class="last">${lastTxt(d)}</b>`:""}</div></div><div class="pr">');
     css += ".last{color:var(--deal);font-weight:700;white-space:nowrap}";
+  }
+  if (NU.kiloprijs) {
+    // Onderzoek 29 nov (Yao & Oppewal 2016; dubbel eenheidslabel): de prijs per kilo/cup/pad is het grootste getal,
+    // met de normale prijs per eenheid doorgestreept ernaast. Alleen bij één product met bekende normale prijs.
+    rep('const ppLine=allPP?`<div class="meta ppu">${n>1?"vanaf ":""}${fmtPP(lowest)} per ${pu}</div>`:"";',
+      'const regPP=(n===1&&allPP&&!d.nodisc&&!d.noprice&&num(d.reg)>effP(d)+0.005)?d.pp*num(d.reg)/effP(d):null;\n'
+      + '  const ppLine=allPP?`<div class="meta ppu">${n>1?"vanaf ":""}${fmtPP(lowest)} per ${pu}${regPP?` <s class="regpp">${fmtPP(regPP)}</s>`:""}</div>`:"";');
+    css += ".pr .ppu{font-size:20px;font-weight:700;line-height:1.2}.pr:has(.ppu) .pnow{font-size:15px;font-weight:600}.ppu .regpp{white-space:nowrap;font-size:14px;font-weight:400;color:var(--mute);margin-left:4px}";
+  }
+  if (NU.uitgelicht) {
+    // Onderzoek 29 nov (defaults, positie-bias): op een pagina met één soort eenheid staat de laagste prijs per kilo/cup/pad
+    // bovenaan, mits er minstens 3 aanbiedingen met die eenheid zijn. Daaronder blijft de gekozen sortering. Gemengde pagina's: niets.
+    rep('  if(sortBy==="pp")document.getElementById("hint")',
+      '  let pinned=false;\n'
+      + '  if(sortBy!=="pp"&&canPP&&best[us[0]].n>=3){const u=us[0],i=gs.findIndex(g=>g.every(x=>x.pp!=null&&x.pu===u)&&Math.min(...g.map(x=>x.pp))===best[u].v);'
+      + 'if(i>=0){if(i>0)gs.unshift(gs.splice(i,1)[0]);pinned=true;const hn=document.getElementById("hint");hn.textContent=hn.textContent.replace("Gesorteerd op hoogste korting.","Bovenaan de laagste prijs per "+u+", daarna gesorteerd op hoogste korting.")}}\n'
+      + '  if(sortBy==="pp")document.getElementById("hint")');
+    rep('if(gs.length)html=gs.map(g=>card(g,best)).join("");',
+      'if(gs.length){html=gs.map(g=>card(g,best)).join("");if(pinned)html=html.replace(\'<div class="row" \',\'<div class="row pin" \')}');
+    css += ".row.pin{border:2px solid color-mix(in srgb,var(--ok) 60%,var(--line))}.row.pin .best{font-size:14px}";
   }
   if (css) rep("</style>", css + "</style>");
   return tpl;
