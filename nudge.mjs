@@ -49,7 +49,12 @@ export function nudgeInject(tpl) {
     rep('const ppLine=allPP?`<div class="meta ppu">${n>1?"vanaf ":""}${fmtPP(lowest)} per ${pu}</div>`:"";',
       'const regPP=(n===1&&allPP&&!d.nodisc&&!d.noprice&&num(d.reg)>effP(d)+0.005)?d.pp*num(d.reg)/effP(d):null;\n'
       + '  const ppLine=allPP?`<div class="meta ppu">${n>1?"vanaf ":""}${fmtPP(lowest)} per ${pu}${regPP?` <s class="regpp">${fmtPP(regPP)}</s>`:""}</div>`:"";');
-    css += ".pr .ppu{font-size:20px;font-weight:700;line-height:1.2}.pr:has(.ppu) .pnow{font-size:15px;font-weight:600}.ppu .regpp{white-space:nowrap;font-size:14px;font-weight:400;color:var(--mute);margin-left:4px}";
+    css += ".pr .ppu{font-size:20px;font-weight:700;line-height:1.2}.pr:has(.ppu) .pnow{font-size:15px;font-weight:600}.ppu .regpp{white-space:nowrap;font-size:14px;font-weight:400;color:var(--mute);margin-left:4px}"
+      // Telefoon (wens Maurits 29 nov: rustiger): één groot getal (prijs per eenheid), daaronder de pakprijs klein en grijs,
+      // geen doorgestreepte prijzen (de korting staat al in het rode vak), minder ruimte tussen de regels.
+      + "@media (max-width:860px){.pr:has(.ppu){flex-direction:column;align-items:flex-start;row-gap:1px}.pr .ppu{order:-1;font-size:18px}"
+      + ".pr:has(.ppu) .pnow{font-size:13px;font-weight:400;color:var(--mute)}.ppu .regpp,.pr:has(.ppu) .pnow s{display:none}.pr .best{margin-top:2px;font-size:12px}"
+      + ".row{grid-template-areas:\"name act\" \"who who\" \"pr go\"}.who .wd{margin-left:2px}}";
   }
   if (NU.uitgelicht) {
     // Onderzoek 29 nov (defaults, positie-bias): op een pagina met één soort eenheid staat de laagste prijs per kilo/cup/pad
