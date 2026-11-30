@@ -5,7 +5,7 @@ import fs from "node:fs";
 let C = { aan: false };
 try { C = { ...C, ...JSON.parse(fs.readFileSync(process.env.KB_NUDGE || "nudge.json", "utf8")) }; } catch { /* geen bestand = uit */ }
 const on = k => C.aan === true && C[k] === true;
-export const NU = { label: on("label"), eerstescherm: on("eerstescherm"), sprong: on("sprong"), nubij: on("nubij"), goedkoopste: on("goedkoopste"), laatstedag: on("laatstedag"), rustig: on("rustig"), kiloprijs: on("kiloprijs"), uitgelicht: on("uitgelicht") };
+export const NU = { label: on("label"), eerstescherm: on("eerstescherm"), sprong: on("sprong"), nubij: on("nubij"), goedkoopste: on("goedkoopste"), laatstedag: on("laatstedag"), rustig: on("rustig"), kieslijst: on("kieslijst"), kiloprijs: on("kiloprijs"), uitgelicht: on("uitgelicht") };
 
 // Combinatieactie: één prijs voor verschillende soorten verpakkingen ("pak 500 gram of zak 54 stuks").
 // De prijs per kilo of per stuk is dan niet zeker, dus zo'n actie hoort niet bovenaan een goedkoopste-lijst.
@@ -67,6 +67,17 @@ export function nudgeInject(tpl) {
     rep('data-n="${n}">${n} producten in deze actie</button>', 'data-n="${n}">${n} producten<span class="ida"> in deze actie</span></button>');
     rep('b.textContent=b.dataset.n+" producten in deze actie"', 'b.innerHTML=b.dataset.n+\' producten<span class="ida"> in deze actie</span>\'');
     css += "@media (max-width:860px){.tog .ida{display:none}.last{color:var(--ink)}}";
+  }
+  if (NU.kieslijst) {
+    // 'Bekijk'-knop bij een kaart met meerdere producten (akkoord Maurits 30 nov): ging naar de voorpagina van de supermarkt
+    // (bezoeker moest daar opnieuw zoeken). Nu klapt de knop de lijst met producten open; elk product linkt naar zijn eigen pagina.
+    // Een kaart met één link (één product, of de folder) blijft gewoon doorlinken.
+    rep('  if(!goUrl&&urls.length){try{goUrl=new URL(urls[0]).origin+"/"}catch(e){}}\n', '');
+    rep('const go=goUrl?`<div class="gocell">', 'const go=(!goUrl&&urls.length>1)?`<div class="gocell"><button class="go gox" type="button" aria-expanded="false" aria-label="Kies een product bij ${esc(d.shop)}">Bekijk<span class="gs"> bij ${esc(d.shop)}</span> <span class="gar">▾</span></button></div>`:goUrl?`<div class="gocell">');
+    rep('const b=e.target.closest(".tog");if(!b)return;', 'const gx=e.target.closest(".gox");if(gx){const t=gx.closest(".row").querySelector(".tog");if(t){t.click();gx.setAttribute("aria-expanded",t.getAttribute("aria-expanded"))}return}\n  const b=e.target.closest(".tog");if(!b)return;');
+    // Na openklappen is elke productnaam duidelijk een link naar de winkel
+    css += "button.go{font-family:inherit;line-height:inherit;cursor:pointer}.gox[aria-expanded=true] .gar{display:inline-block;transform:rotate(180deg)}"
+      + ".it a{text-decoration:underline;text-underline-offset:2px}.it a::after{content:\" ›\"}";
   }
   if (NU.uitgelicht) {
     // Onderzoek 29 nov (defaults, positie-bias): op een pagina met één soort eenheid staat de laagste prijs per kilo/cup/pad
