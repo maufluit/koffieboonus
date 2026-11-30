@@ -5,7 +5,7 @@ import path from "node:path";
 import { BF_ON, BF_URL, bfHomeLink, writeBlackFriday } from "./black-friday.mjs";
 import { feedbackInject } from "./feedback.mjs";
 import { INFO_ON, INFO_URLS, footerLinks, writeInfoPages, writeGoPages, partsOf, PAGE_CSS } from "./extra-paginas.mjs";
-import { rmBlackFriday, RM_FOTOS } from "./roastmarket.mjs"; // advertentieblok Roastmarket (roastmarket.json). Uit = site ongewijzigd. // Over ons, Contact, Privacy, Hoe verdienen we geld (site-gegevens.json)
+import { rmBlackFriday, rmSoort, RM_UIT, RM_MERKEN, RM_FOTOS } from "./roastmarket.mjs"; // advertentieblok Roastmarket (roastmarket.json). Uit = site ongewijzigd. // Over ons, Contact, Privacy, Hoe verdienen we geld (site-gegevens.json)
 import { G, footerStatic, homeFaqExtra, SITE_DESC, MK_URL, mkLinkItem, mkIndexable, writeMeerkoop } from "./groei.mjs";
 import { NU, isCombo, nudgeInject } from "./nudge.mjs";
 import { winkelTitel } from "./titels.mjs"; // titels.json: winkelnaam vooraan + goedkoopste per kilo. Uit = site ongewijzigd. // nudging (nudge.json). Uit = site ongewijzigd.
@@ -578,6 +578,12 @@ function render(url, pg) {
   if (nxt.length) altHtml = `<section class="hubsec nxt"><h2>${esc(cap(nxt[0].fromTxt || "Volgende week"))}: ${esc((p.brand || p.sys) ? Label : low(Label))}</h2>${listHtml(nxt.map(d => ({ ...d, until: d.fromTxt || d.until })), { limit: 8 })}</section>` + altHtml;
   if (proefLeeg && altHtml) { top_ += altHtml; altHtml = ""; } // proef: alternatieven direct onder de kop, boven de filters
   let rmHtml = ""; // bijna.json "verrijken": Roastmarket alleen op lege bonen-/gemalen-pagina's, onder de alternatieven (advertentie)
+  if (RM_UIT) { // roastmarket.json "uitbreiding" (30 nov): bonen-/gemalen-pagina's (ook met aanbiedingen) en speciaalkoffiemerken; zakken van dezelfde soort
+    const t = n ? p.type : (p.type || pg.t || KNOWN_PAGES[url]?.t); // met aanbiedingen: alleen echte bonen-/gemalen-pagina's (niet de startpagina of /jumbo/)
+    const soort = t === "Gemalen koffie" ? "gemalen" : t === "Bonen" ? "bonen" : (p.brand && Object.keys(p).length === 1 && RM_MERKEN.some(m => m.toLowerCase() === p.brand.toLowerCase())) ? "bonen" : null;
+    const rm = soort && (n || BN.verrijken) ? rmSoort(soort) : null;
+    if (rm) { rmHtml = n ? rm.block : rm.block.replace('class="bfsec rmsec"', 'class="bfsec rmsec rmleeg"'); rmCss = rm.css; }
+  } else
   if (BN.verrijken && !n && ["Bonen", "Gemalen koffie"].includes(p.type || pg.t || KNOWN_PAGES[url]?.t)) { const rm = rmBlackFriday(); if (rm) { rmHtml = rm.block.replace('class="bfsec rmsec"', 'class="bfsec rmsec rmleeg"'); rmCss = rm.css; } }
   const bottom = altHtml + vergelijkHtml(p, vg) + feitenHtml(p) + rmHtml + ztBlocks(p, list) + relatedHtml(url, p) + `<section class="faq"><h2>Veelgestelde vragen</h2>${faq.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join("")}</section>`;
   const preset = { brand: p.brand ? [p.brand] : [], sys: p.sys ? [p.sys] : [], type: p.type ? [p.type] : [], shop: p.shop ? [p.shop] : [] };

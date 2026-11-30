@@ -8,13 +8,48 @@
     "vast: zet hier aw_product_id's om zelf zakken te kiezen (gaan voor de regel, als ze nog in de aanbieding zijn).",
     "gram_per_kopje: voor de prijs per kopje (zelfde als de kiesgids koffiemachines). koffiebar_prijs: 'In een koffiebar betaal je voor één kop al snel € ... of meer' (0 = zin weglaten).",
     "kop (19 nov, wens Maurits): kop boven het blok; leeg = 'Koffiebonen in de aanbieding bij Roastmarket'. De winkelnaam staat dan in de advertentieregel en de eerste zin.",
-    "De feedlink bevat een sleutel en staat NOOIT hier, alleen als GitHub-secret ROASTMARKET_FEED_URL. roastmarket-feed.json en rm-fotos/ komen nooit in git."
+    "De feedlink bevat een sleutel en staat NOOIT hier, alleen als GitHub-secret ROASTMARKET_FEED_URL. roastmarket-feed.json en rm-fotos/ komen nooit in git.",
+    "uitbreiding (30 nov 2026, akkoord Maurits op het voorstel; live na preview + akkoord): false = alles zoals hiervoor. true = (1) het blok staat op alle bonen- en gemalen-pagina's (ook met aanbiedingen, onderaan na de lijst) en op de merkpagina's in 'merken'; niet op de goedkoopste-pagina's, cups, pads of de startpagina; (2) gemalen-pagina's krijgen gemalen zakken, bonen-pagina's bonen; (3) voorkeur voor espresso/crema ('voorkeur'); (4) heeft Roastmarket geen actie, dan zakken zonder korting met de laagste prijs per kilo tussen terugval_kilo_min en terugval_kilo_max (geen doorgestreepte prijs); (5) kortere tekst boven het blok; (6) de feed telt Nespresso-cups bij Roastmarket (alleen in het log). niet_merken: merken die ook in de supermarkt liggen; die laat het blok weg (het blok is voor wat de supermarkt niet heeft)."
   ],
   "aan": true,
   "kop": "Zin in speciaalkoffie?",
   "aantal": 3,
-  "categorieen": ["Derde koffie", "Eigen merk"],
+  "categorieen": [
+    "Derde koffie",
+    "Eigen merk"
+  ],
   "vast": [],
   "gram_per_kopje": 8,
-  "koffiebar_prijs": 3
+  "koffiebar_prijs": 3,
+  "uitbreiding": false,
+  "merken": [
+    "illy",
+    "Lavazza",
+    "Wayang Coffee",
+    "Vascobelo",
+    "De Koffiejongens",
+    "Cornelissen Coffeeroasters",
+    "Heilige Boontjes",
+    "Simon Lévelt"
+  ],
+  "voorkeur": "espresso|crema",
+  "terugval_kilo_min": 12,
+  "terugval_kilo_max": 45,
+  "niet_merken": [
+    "Lavazza",
+    "illy",
+    "Douwe Egberts",
+    "L'OR",
+    "Starbucks",
+    "Segafredo",
+    "Melitta",
+    "Jacobs",
+    "Nescafé",
+    "Senseo",
+    "Perla",
+    "Bellarom",
+    "Kanis & Gunnink",
+    "Simon Lévelt",
+    "Café Nova"
+  ]
 }
