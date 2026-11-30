@@ -21,7 +21,7 @@
   "vast": [],
   "gram_per_kopje": 8,
   "koffiebar_prijs": 3,
-  "uitbreiding": false,
+  "uitbreiding": true,
   "merken": [
     "illy",
     "Lavazza",
