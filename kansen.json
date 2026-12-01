@@ -5,7 +5,8 @@
     "titels: per pagina een titel, kop en omschrijving die aansluiten op hoe mensen zoeken (Search Console 1–29 nov): 'AH koffiebonen', 'Douwe Egberts (D.E.)', 'Senseo actie', 'Perla cups (AH)'.",
     "vraagvorm: de eerste vraag op pagina's zonder supermarkt luidt 'Waar zijn … deze week in de aanbieding?' (zo zoeken mensen; staat al op plek 3–4).",
     "kruislinks: /dolce-gusto/ (zoekterm 'aanbieding') en /goedkoopste-dolce-gusto-cups/ (zoekterm 'goedkoopste') verwijzen bovenaan naar elkaar en hebben een eigen kop, zodat ze niet meer om dezelfde zoekterm concurreren.",
-    "leeg_vindbaar: de pagina's in 'leeg_paginas' blijven in Google als ze leeg raken, met de aanpak van de proef van 24 nov: 'nu geen aanbieding' en de alternatieven direct onder de kop, plus een eerlijke omschrijving in Google."
+    "leeg_vindbaar: de pagina's in 'leeg_paginas' blijven in Google als ze leeg raken, met de aanpak van de proef van 24 nov: 'nu geen aanbieding' en de alternatieven direct onder de kop, plus een eerlijke omschrijving in Google.",
+    "nieuwe_paginas (1 dec 2026, akkoord Maurits): drie nieuwe automatische pagina's voor kleine zoektermen zonder eigen pagina (Search Console 1–29 nov): /bellarom/koffiebonen/ ('bellarom koffiebonen'), /koffiebonen/lidl/ ('aanbieding koffiebonen lidl'), /australian/koffiebonen/ ('australian koffiebonen aanbieding'). Ze staan in leeg_paginas, dus ze bestaan en blijven vindbaar, ook zonder aanbieding (alternatieven bovenaan). Groep met meetdatum ±29 dec en stopregel: niet opgenomen of 'soft 404' = weer uit Google."
   ],
   "aan": true,
   "titels": true,
@@ -23,6 +24,9 @@
     "/koffiebonen/plus/",
     "/perla/cups/",
     "/cafe-nova/",
-    "/cafe-nova/koffiebonen/"
+    "/cafe-nova/koffiebonen/",
+    "/bellarom/koffiebonen/",
+    "/koffiebonen/lidl/",
+    "/australian/koffiebonen/"
   ]
 }
