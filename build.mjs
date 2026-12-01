@@ -10,6 +10,8 @@ import { G, footerStatic, homeFaqExtra, SITE_DESC, MK_URL, mkLinkItem, mkIndexab
 import { NU, isCombo, nudgeInject } from "./nudge.mjs";
 import { winkelTitel } from "./titels.mjs"; // titels.json: winkelnaam vooraan + goedkoopste per kilo. Uit = site ongewijzigd. // nudging (nudge.json). Uit = site ongewijzigd.
 import { BN, VINDBAAR, PROEF, brandNote, autoShopHead } from "./bijna.mjs"; // bijna op pagina 1 (bijna.json). Uit = site ongewijzigd.
+import { KS, KANS_LEEG, kansTitel, kansLeegDesc, kansVraag, kansLinkAanbieding, kansCheap } from "./kansen.mjs"; // kansenlijst kleine zoektermen (kansen.json, 1 dec). Uit = site ongewijzigd.
+for (const u of KANS_LEEG) { VINDBAAR.add(u); PROEF.add(u); } // kansen.json "leeg_vindbaar": zelfde aanpak als de proef van 24 nov
 import { ZT, HEAD_TERMS, headOf as headOf0 } from "./zoektermen.mjs"; // grote zoektermen (zoektermen.json). Uit = site ongewijzigd.
 import { gemakInject, writeManifest } from "./gemak.mjs";
 import { RP_ON, RP_URL, writeRekenpagina } from "./rekenpagina.mjs";
@@ -319,7 +321,7 @@ function faqOf(p, list) {
       : `Nee, op ${dateNL(updated)} niet.${other ? ` Wel ${other === 1 ? "is er 1 andere actie" : `zijn er ${other} andere acties`} waarbij je meer pakken tegelijk koopt, zoals 2+1 gratis of 2e halve prijs.` : ""} Op de pagina ‘Koffie 1+1 gratis en 2e halve prijs’ staan de acties van alle supermarkten.`]);
   }
   return [
-    [p.shop ? `Wat is er nu bij ${p.shop} in de aanbieding${Object.keys(p).length > 1 ? ` voor ${sl.replace(` bij ${p.shop}`, "")}` : ""}?` : `Waar vind je nu ${sl} in de aanbieding?`, a1],
+    [p.shop ? `Wat is er nu bij ${p.shop} in de aanbieding${Object.keys(p).length > 1 ? ` voor ${sl.replace(` bij ${p.shop}`, "")}` : ""}?` : (kansVraag(p, sl) || `Waar vind je nu ${sl} in de aanbieding?`), a1],
     ...ppFaq,
     ["Hoe vaak worden de aanbiedingen bijgewerkt?", `Elke nacht. Deze pagina is voor het laatst bijgewerkt op ${dateNL(updated)}. De aanbiedingen komen van PrijsProfeet.`],
     ["Zijn de prijzen en acties altijd actueel?", "Prijzen en acties kunnen per winkel verschillen. Controleer de actuele prijs daarom altijd bij de winkel zelf voordat je koopt."],
@@ -502,6 +504,7 @@ function render(url, pg) {
     { const wt = winkelTitel(p, list, max); if (wt) { title = wt.title; pg._wdesc = wt.desc; } }
     h1 = `${Label} in de aanbieding`;
     { const h = ZT.paginas ? headOf(p) : null; if (h && n) h1 = `${h.term} deze week`; } // zoektermen.json "paginas"
+    { const k = kansTitel({ url, p, n, max, title, h1 }); if (k) { if (k.title) title = k.title; if (k.h1) h1 = k.h1; pg._kintro = k.introExtra || ""; } } // kansen.json "titels"
     desc = n
       ? `Nu ${plural(n, "aanbieding", "aanbiedingen")} voor ${sl}${p.shop ? "" : ` bij ${plural(shopsN, "supermarkt", "supermarkten")}`}${max ? `, tot ${max}% korting` : ""}. Dagelijks bijgewerkt op Koffieboonus.`
       : `Op dit moment is er geen aanbieding voor ${sl}. Bekijk alle koffie-aanbiedingen van Nederlandse supermarkten op Koffieboonus.`;
@@ -522,6 +525,7 @@ function render(url, pg) {
     }
   }
   if (pg._wdesc) desc = pg._wdesc;
+  if (!home && !n) { const kd = kansLeegDesc({ url, sl }); if (kd) desc = kd; } // kansen.json "leeg_vindbaar"
   if (n) {
     intro = home
       ? `Op ${dateNL(updated)} zijn er ${n} koffie-aanbiedingen bij ${shopsN} supermarkten. Kies hieronder je supermarkt, merk of soort koffie, of bekijk de goedkoopste koffiebonen, cups en pads.`
@@ -536,6 +540,7 @@ function render(url, pg) {
   // bijna.json "proef" (24 nov): korte, eerlijke inleiding (op de telefoon wordt de inleiding ingekort). Bewust geen "laatst in de aanbieding op": dat is geschiedenis uit PrijsProfeet-data (max 24 uur bewaren).
   const proefLeeg = pg.vind && !n && (PROEF.has(url) || SW.has(url));
   if (proefLeeg) { intro = `${cap(sl)}: nu geen aanbieding.${nxt.length ? ` ${cap(nxt[0].fromTxt || "binnenkort")} ${nxt.length === 1 ? "komt er 1 aanbieding" : `komen er ${nxt.length} aanbiedingen`}.` : ""} Hieronder staat wat er nu wel in de aanbieding is. Deze pagina wordt elke nacht bijgewerkt.`; }
+  if (pg._kintro) intro += " " + pg._kintro; // kansen.json "titels" (D.E.)
 
   const canon = SITE + url;
   const faq = faqOf(p, list);
@@ -561,6 +566,7 @@ function render(url, pg) {
   const crumbHtml = home ? "" : `<nav class="crumbs" aria-label="Kruimelpad">${trail.map((t, i) => i < trail.length - 1 ? `<a href="${t.url}">${esc(t.name)}</a>` : `<span aria-current="page">${esc(t.name)}</span>`).join(" › ")}</nav>`;
   let extra = "";
   { const h = NU.sprong && ZT.paginas && n ? headOf(p) : null; if (h) extra += `<p class="jump"><a href="#overzicht">${h.by === "type" ? "Overzicht per soort" : "Overzicht per supermarkt"} ↓</a></p>`; } // nudge.json "sprong"
+  if (n) extra += kansLinkAanbieding(url, cheapPages.get("/goedkoopste-dolce-gusto-cups/")?.indexable); // kansen.json "kruislinks"
   if (NU.nubij && n && p.brand && Object.keys(p).length === 1 && !headOf(p)) { // nudge.json "nubij"
     const parts = counts(list, "shop").map(([s, c]) => { const u = urlOf({ ...p, shop: s }), pg2 = pages.get(u); return `${pg2 && pg2.indexable && pg2.list.length ? `<a href="${u}">${esc(s)}</a>` : esc(s)} (${c})`; });
     if (parts.length > 1) extra += `<p class="jump">Nu bij: ${parts.join(" · ")}</p>`;
@@ -603,7 +609,8 @@ function renderCheap(url, { c, list, ranked, indexable }) {
   const shown = Math.min(n, 15);
   let title = n ? `Goedkoopste ${c.word}: nu vanaf ${eur(lo.pp)} per ${u} | Koffieboonus` : `Goedkoopste ${c.word} | Koffieboonus`;
   if (title.length > 62) title = `Goedkoopste ${c.word} per ${u} | Koffieboonus`;
-  const h1 = `Goedkoopste ${c.word} in de aanbieding`;
+  const kc = kansCheap(c.slug); // kansen.json "kruislinks"
+  const h1 = kc ? kc.h1 : `Goedkoopste ${c.word} in de aanbieding`;
   const desc = n
     ? `De ${plural(shown, "goedkoopste aanbieding", "goedkoopste aanbiedingen")} voor ${c.word}, op volgorde van prijs per ${u}. Nu vanaf ${eur(lo.pp)} per ${u} bij ${lo.shop}. Dagelijks bijgewerkt.`
     : `Op dit moment kunnen we voor ${c.word} geen prijzen per ${u} vergelijken. Bekijk alle aanbiedingen op Koffieboonus.`;
@@ -639,7 +646,7 @@ function renderCheap(url, { c, list, ranked, indexable }) {
     const parts = SYSTEMS.map(sy => { const r = ranked.filter(d => d.sys === sy && !d.vertuo); if (!r.length) return ""; const g = [...cheapPages].find(([, x]) => x.c.f.sys === sy && x.c.f.type === "Cups"); const href = g && g[1].indexable ? g[0] : urlOf({ sys: sy }); return `<a href="${href}">${esc(sy)}</a> vanaf ${eur(r[0].pp)} per cup`; }).filter(Boolean);
     if (parts.length) sysLine = `<p class="sysline">Cups passen niet in elkaars machine. Per machine: ${parts.join(" · ")}.</p>`;
   }
-  const top_ = `<section class="pagehead">${crumbHtml}<h1>${esc(h1)}</h1><p class="intro">${esc(intro)}</p>${sysLine}</section>`;
+  const top_ = `<section class="pagehead">${crumbHtml}<h1>${esc(h1)}</h1><p class="intro">${esc(intro)}</p>${sysLine}${kc && n ? kc.link : ""}</section>`;
   // Ook bekijken: de gewone pagina, de andere "goedkoopste"-pagina's en de startpagina
   const items = [];
   const plain = pages.get(urlOf(c.f));
