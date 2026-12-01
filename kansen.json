@@ -1,0 +1,28 @@
+{
+  "_uitleg": [
+    "Kansenlijst kleine zoektermen (ICE #1, besluit Maurits 1 dec 2026: nu live, bewust vóór de metingen van 12 en 16 dec). Zie kansen.mjs.",
+    "aan = false: de site is letter voor letter gelijk aan daarvoor.",
+    "titels: per pagina een titel, kop en omschrijving die aansluiten op hoe mensen zoeken (Search Console 1–29 nov): 'AH koffiebonen', 'Douwe Egberts (D.E.)', 'Senseo actie', 'Perla cups (AH)'.",
+    "vraagvorm: de eerste vraag op pagina's zonder supermarkt luidt 'Waar zijn … deze week in de aanbieding?' (zo zoeken mensen; staat al op plek 3–4).",
+    "kruislinks: /dolce-gusto/ (zoekterm 'aanbieding') en /goedkoopste-dolce-gusto-cups/ (zoekterm 'goedkoopste') verwijzen bovenaan naar elkaar en hebben een eigen kop, zodat ze niet meer om dezelfde zoekterm concurreren.",
+    "leeg_vindbaar: de pagina's in 'leeg_paginas' blijven in Google als ze leeg raken, met de aanpak van de proef van 24 nov: 'nu geen aanbieding' en de alternatieven direct onder de kop, plus een eerlijke omschrijving in Google."
+  ],
+  "aan": true,
+  "titels": true,
+  "vraagvorm": true,
+  "kruislinks": true,
+  "leeg_vindbaar": true,
+  "leeg_paginas": [
+    "/dolce-gusto/",
+    "/senseo/",
+    "/douwe-egberts/",
+    "/douwe-egberts/pads/",
+    "/douwe-egberts/cups/",
+    "/douwe-egberts/koffiebonen/",
+    "/koffiebonen/albert-heijn/",
+    "/koffiebonen/plus/",
+    "/perla/cups/",
+    "/cafe-nova/",
+    "/cafe-nova/koffiebonen/"
+  ]
+}
