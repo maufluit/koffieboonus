@@ -4,6 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { BF_ON, BF_URL, bfHomeLink, writeBlackFriday } from "./black-friday.mjs";
 import { feedbackInject } from "./feedback.mjs";
+import { nieuwsbriefInject } from "./nieuwsbrief-blok.mjs";
 import { INFO_ON, INFO_URLS, footerLinks, writeInfoPages, writeGoPages, partsOf, PAGE_CSS } from "./extra-paginas.mjs";
 import { rmBlackFriday, rmSoort, RM_UIT, RM_MERKEN, RM_FOTOS } from "./roastmarket.mjs"; // advertentieblok Roastmarket (roastmarket.json). Uit = site ongewijzigd. // Over ons, Contact, Privacy, Hoe verdienen we geld (site-gegevens.json)
 import { G, footerStatic, homeFaqExtra, SITE_DESC, MK_URL, mkLinkItem, mkIndexable, writeMeerkoop } from "./groei.mjs";
@@ -28,6 +29,7 @@ let tpl = fs.readFileSync("index.html", "utf8");
 tpl = gemakInject(tpl); // gemak.json: favoriete supermarkt, op beginscherm zetten, delen
 tpl = nudgeInject(tpl); // nudge.json: labels onder de productnaam, eerste scherm op de telefoon, laatste dag
 tpl = decafInject(tpl); // cafeinevrij.json: label 'Cafeïnevrij' en de pagina /cafeinevrije-koffie/
+tpl = nieuwsbriefInject(tpl, raw.deals); // nieuwsbrief.json: aanmeldblok zondagmail (vóór feedback: het blok komt boven de duimpjes). Uit = pagina's ongewijzigd.
 tpl = feedbackInject(tpl); // feedback.json: duimpjes + "Wat miste je?" + anonieme kliktelling. Uit = pagina's ongewijzigd.
 tpl = tpl.replace("</div></footer>", () => footerLinks() + "</div></footer>"); // links naar de informatiepagina's onderaan elke pagina (alleen als ze bestaan)
 tpl = ontwerpInject(tpl); // ontwerp.json: stijl, Ook bekijken inklappen, voettekst (na de footer-links)

@@ -7,6 +7,7 @@
 import fs from "node:fs";
 import { GM } from "./gemak.mjs";
 import { OW } from "./ontwerp.mjs";
+import { NB_ON, nieuwsbriefPrivacy } from "./nieuwsbrief-blok.mjs";
 import path from "node:path";
 
 const SITE = "https://koffieboonus.nl";
@@ -170,14 +171,15 @@ function geldBody() {
 function privacyBody() {
   // Alleen wat de AVG (art. 13) vraagt: wie, welke gegevens, waarvoor en op welke grond, wie ze krijgt, buiten de EU, hoe lang, je rechten en klachten.
   return [
-    `<p>Koffieboonus plaatst geen cookies en je hebt geen account nodig. Persoonsgegevens krijgen we alleen als je ons mailt.</p>`,
+    `<p>Koffieboonus plaatst geen cookies en je hebt geen account nodig. Persoonsgegevens krijgen we alleen als je ons mailt${NB_ON ? " of je aanmeldt voor de zondagmail" : ""}.</p>`,
     `<h2>Wie is verantwoordelijk?</h2><p>${esc(INFO.naam)}${INFO.kvk ? ` (KvK ${esc(INFO.kvk)})` : ""}, bereikbaar via ${mail()}.</p>`,
     `<h2>Als je ons mailt</h2><p>We gebruiken je e-mailadres en bericht alleen om je te antwoorden (grondslag: gerechtvaardigd belang). Je mail staat bij onze mailprovider Mijndomein en in ons afgeschermde archief bij GitHub. Om mail te sorteren en een antwoord voor te bereiden gebruiken we de AI-assistent Claude van Anthropic; een mens beslist altijd over het antwoord. We bewaren je mail tot uiterlijk een jaar na ons laatste contact.</p>`,
     `<h2>Als je de site bezoekt</h2><p>De site staat bij GitHub Pages. Zoals bij elke website ziet de server je IP-adres; GitHub gebruikt dat voor de beveiliging en wij krijgen het niet. Voor bezoekersaantallen en de duimpjes onder de aanbiedingen gebruiken we Cloudflare, zonder cookies en zonder je IP-adres op te slaan. Wij zien alleen totalen, niet wie je bent. Typ je een e-mailadres of telefoonnummer in het feedbackvakje, dan halen we dat weg voordat het wordt opgeslagen.</p>${GM.favoriet ? "<p>Kies je voor licht of donker, of laat je je supermarkt onthouden, dan bewaart alleen je eigen browser die keuze. Wij zien die niet.</p>" : "<p>Kies je voor licht of donker, dan onthoudt alleen je eigen browser die keuze.</p>"}${GM.delen ? "<p>Deel je een pagina of aanbieding, dan tellen we alleen dát er iets gedeeld is en wat (de pagina of de aanbieding), niet met wie.</p>" : ""}`,
+    nieuwsbriefPrivacy(),
     `<h2>De aanbiedingen</h2><p>De aanbiedingen komen van <a href="https://www.prijsprofeet.nl">PrijsProfeet</a>. Wij halen ze één keer per nacht op en zetten ze op onze eigen site. Je browser maakt daarvoor geen contact met PrijsProfeet, en we geven geen gegevens over bezoekers aan PrijsProfeet.</p>`,
     `<h2>Links naar winkels</h2><p>Klik je op ‘Bekijk bij …’, dan ga je naar de website van de winkel. Daar gelden het privacy- en cookiebeleid van die winkel.</p>`,
     GO_ON ? `<h2>Advertentielinks</h2><p>Sommige knoppen naar webshops zijn advertentielinks (affiliatelinks)${usedNetworks().length ? `, via ${usedNetworks().map(esc).join(" en ")}` : ""}. Je herkent ze aan het label ‘Advertentie’. Klik je daarop, dan gaat de link via zo'n netwerk naar de winkel. Het netwerk en de winkel registreren dan dat je via Koffieboonus komt, zodat de winkel ons een vergoeding kan betalen als je iets koopt. Dat doen zij op hun eigen website, soms met cookies; daarvoor gelden hun eigen privacy- en cookiebeleid. Koffieboonus plaatst zelf geen cookies en geeft geen gegevens over jou door. We tellen alleen hoe vaak er op een advertentielink is geklikt. Foto's van producten bij advertentielinks zetten we zelf op onze site, zodat je browser daarvoor geen contact maakt met de winkel.</p>` : "",
-    `<h2>Buiten Europa</h2><p>GitHub, Cloudflare en Anthropic zijn Amerikaanse bedrijven en kunnen gegevens buiten de Europese Unie verwerken. In hun eigen privacyverklaringen staat hoe zij die gegevens beschermen.</p>`,
+    `<h2>Buiten Europa</h2><p>GitHub, Cloudflare en Anthropic zijn Amerikaanse bedrijven${NB_ON ? " (Laposta niet: die zit in Nederland)" : ""} en kunnen gegevens buiten de Europese Unie verwerken. In hun eigen privacyverklaringen staat hoe zij die gegevens beschermen.</p>`,
     `<h2>Je rechten</h2><p>Je mag vragen welke gegevens we van je hebben, en vragen om ze te verbeteren, te verwijderen of over te dragen. Je mag ook bezwaar maken tegen het gebruik ervan. Mail daarvoor naar ${mail()}. Ben je het niet eens met hoe we met je gegevens omgaan, dan kun je een klacht indienen bij de <a href="https://www.autoriteitpersoonsgegevens.nl">Autoriteit Persoonsgegevens</a>.</p>`,
     `<p class="meta">Laatst bijgewerkt: ${dateNL(INFO.datum)}.</p>`,
   ].filter(Boolean).join("\n");

@@ -3,6 +3,7 @@
 // deel = er is iets gedeeld ("pagina" of "aanbieding: winkel | product"); via = iemand kwam binnen via een gedeelde link ("deel") of het beginscherm ("app"); app = klik op "Zet op beginscherm" ("knop"), op de melding ("melding") of echt geïnstalleerd ("geinstalleerd", alleen Android).
 // Bewaart GEEN IP-adres (het adres wordt alleen vergeleken met de thuis-wifi van Maurits, zie isThuis), cookie, browsergegevens of tijdstip: alleen de datum.
 // E-mailadressen en telefoonnummers in getypte tekst worden weggehaald voordat iets wordt opgeslagen.
+import { aanmelden, voorkeur } from "./nieuwsbrief.js";
 const SOORTEN = { duim: 10, tekst: 500, klik: 80, filter: 120, sort: 40, deel: 120, via: 10, app: 20 };
 const HERKOMST = ["https://koffieboonus.nl", "https://www.koffieboonus.nl"];
 
@@ -60,6 +61,9 @@ export default {
     if (url.pathname === "/thuis" && req.method === "GET") {
       return new Response(thuis ? "1" : "0", { headers: { ...cors, "Content-Type": "text/plain", "Cache-Control": "no-store" } });
     }
+    // Zondagmail (nieuwsbrief.js): gewone formulieren, geen JavaScript nodig. /aanmelden alleen vanaf koffieboonus.nl, /voorkeur alleen vanaf de eigen pagina.
+    if (url.pathname === "/aanmelden" && req.method === "POST") return HERKOMST.includes(herkomst) ? aanmelden(req, env, thuis) : new Response(null, { status: 403 });
+    if (url.pathname === "/voorkeur" && req.method === "POST") return herkomst === url.origin ? voorkeur(req, env) : new Response(null, { status: 403 });
     if (url.pathname !== "/e" || req.method !== "POST") return new Response("Koffieboonus feedback", { status: 404 });
     if (!HERKOMST.includes(herkomst)) return new Response(null, { status: 403 });
     const tekst = await req.text();
