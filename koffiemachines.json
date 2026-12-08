@@ -111,7 +111,7 @@
     "pistonmachine": {
       "herkennen": "dedica|bambino|barista (?:express|pro|touch)|the barista|la specialista|oracle|smeg ecf|\\becf ?\\d|stilosa|piston|espressomachine|gaggia|rancilio|lelit|the infuser|duo temp|\\bec ?\\d{3}",
       "niet": "l'?or barista|grinder",
-      "derde": "molen",
+      "derde": "melk",
       "algemeen": [
         "Espresso zoals in de koffiebar",
         "Je bepaalt zelf maling, hoeveelheid en aandrukken",
@@ -120,7 +120,7 @@
       "nadeel": {
         "onze_keuze": "Je maalt en drukt zelf aan: meer werk en oefening dan een volautomaat.",
         "goedkoopst": "Geen molen: je hebt gemalen espressokoffie of een losse molen nodig.",
-        "derde": "Duurder, en groter op het aanrecht."
+        "derde": "Geen molen: reken een losse molen mee."
       }
     },
     "filterkoffie": {
@@ -255,6 +255,35 @@
           "Druppelstop: geen gemors op het aanrecht"
         ],
         "nadeel": "Op een warmhoudplaat wordt de koffie na een tijdje bitter."
+      }
+    },
+    "pistonmachine": {
+      "onze_keuze": {
+        "id": "38552648377",
+        "kenmerken": [
+          "Ingebouwde molen met 8 maalstanden",
+          "Gereedschap erbij: melkkan, aandrukker en doseerhulp",
+          "Stoompijpje voor cappuccino en latte"
+        ],
+        "nadeel": "Het zetten vraagt oefening: reken op een paar weken proberen."
+      },
+      "goedkoopst": {
+        "id": "40164347184",
+        "kenmerken": [
+          "Smal: neemt weinig ruimte in",
+          "Zet 2 espresso's tegelijk",
+          "Stoompijpje voor cappuccino en latte"
+        ],
+        "nadeel": "Geen molen: je koopt gemalen espresso of een losse molen."
+      },
+      "derde": {
+        "id": "44013054032",
+        "kenmerken": [
+          "Schuimt melk vanzelf op in het kannetje",
+          "Melktemperatuur en schuim in 3 standen",
+          "Zet 1 of 2 kopjes tegelijk"
+        ],
+        "nadeel": "Geen molen: reken een losse molen mee."
       }
     }
   },
