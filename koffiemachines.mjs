@@ -8,6 +8,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { GO_ON, goHref, adLink, adNotice, AD_CSS, partsOf, addGoLinks, writeGoPages, addPrivacyNote } from "./extra-paginas.mjs";
+import { nieuwsbriefMachine } from "./nieuwsbrief-blok.mjs";
 import { isCombo } from "./nudge.mjs";
 
 const SITE = "https://koffieboonus.nl";
@@ -445,6 +446,7 @@ function soortPage(tpl, x, st, picks, h) {
     `<section class="pagehead"><h1>${esc(s.term)}: onze ${picks.picks.length === 1 ? "keuze" : `${picks.picks.length} keuzes`}</h1><p class="kmlead">${esc(s.uitleg)} ${esc(s.voorwie)}</p></section>`,
     kost,
     `<section aria-labelledby="km-keus"><h2 id="km-keus">Onze ${picks.picks.length === 1 ? "keuze" : `${picks.picks.length} keuzes`}: ${esc(s.kort)}</h2>${picks.picks.some(pk => pk.go) ? adNotice({ knop: picks.picks.filter(pk => pk.go).length === 1 ? "de knop" : "een knop", keuze: "welke machines we kiezen en in welke volgorde, bepalen wij zelf" }) : ""}<div class="kmcards">${cards}</div><p class="kmnote">${picks.topIsCheapest && picks.picks[0]?.slot === "onze_keuze" ? "Onze keuze is nu ook de goedkoopste. " : ""}Prijzen bij ${esc(WINKEL)} op ${esc(dateNL(upd))}. Ze kunnen veranderen: controleer de prijs altijd bij de winkel.</p>${coffee}</section>`,
+    nieuwsbriefMachine(s.word),
     `<section class="kmtips" aria-labelledby="km-tips"><h2 id="km-tips">Waar let je op bij ${esc(s.machine)}?</h2>${s.tips.map(([t, p]) => `<h3>${esc(t)}</h3><p>${esc(p)}</p>`).join("")}</section>`,
     howWe(),
     `<section class="more"><h2>Andere soorten machines</h2>${GROUPS.length ? `<div class="grp"><h3>Per soort</h3><ul class="links">${others}<li><a href="${KM_URL}">Welke machine past bij jou?</a></li></ul></div>${groupLinks(k)}` : `<ul class="links">${others}<li><a href="${KM_URL}">Welke machine past bij jou?</a></li></ul>`}</section>`,
@@ -515,6 +517,7 @@ function groupPage(tpl, G, st, h) {
     `<section class="pagehead"><h1>${esc(term)}</h1>${list.length && !G.leeg ? `<p class="kmlead">${lead}</p>` : ""}</section>`,
     leegTxt, kost,
     `<section aria-labelledby="km-nu"><h2 id="km-nu">${sale.length ? "Beste kansen nu" : merk ? "Goedkoopste per soort" : "Goedkoopste uitvoeringen"}</h2>${nGo ? adNotice({ knop: "een knop", keuze: "welke machines bovenaan staan, bepalen wij zelf: de grootste korting en de laagste prijs" }) : ""}<div class="kmcards">${cards}</div>${all}<p class="kmnote">Prijzen bij ${esc(WINKEL)} op ${esc(dateNL(upd))}. Ze kunnen veranderen: controleer de prijs altijd bij de winkel. ${esc(WINKEL)} noemt de doorgestreepte prijs de normale prijs; of dat de laagste prijs van de afgelopen 30 dagen is, weten we niet.</p>${coffee}</section>`,
+    list.length && !G.leeg ? nieuwsbriefMachine((x0 || stOf(SOORT_OF.get(list[0].id)) || {}).s?.word) : "",
     x0 ? `<section class="kmtips" aria-labelledby="km-tips"><h2 id="km-tips">Waar let je op bij ${esc(x0.s.machine)}?</h2>${x0.s.tips.map(([t, p]) => `<h3>${esc(t)}</h3><p>${esc(p)}</p>`).join("")}</section>` : "",
     `<section aria-labelledby="km-hoe"><h2 id="km-hoe">Welke machines staan hier?</h2><p>Alle ${merk ? `koffiemachines van ${esc(naam)}` : `uitvoeringen van de ${esc(naam)}`} die nu bij ${esc(WINKEL)} te koop zijn: eerst die met korting (grootste korting bovenaan), daarna de rest op prijs. Dezelfde machine in een andere kleur staat op één regel. Bij de kaartjes bovenaan staan ${sale.length ? "de grootste kortingen en " : ""}de laagste prijzen.${GO_ON ? " Koop je via onze knop, dan krijgen wij een kleine commissie van de winkel. Dat bepaalt nooit welke machines we laten zien of in welke volgorde." : ""} Twijfel je welke soort machine bij je past? <a href="${KM_URL}">Doe de keuzehulp ›</a></p></section>`,
     `<section class="more"><h2>Meer koffiemachines</h2><div class="grp"><h3>Per soort</h3><ul class="links">${soortLinks}<li><a href="${KM_URL}">Welke machine past bij jou?</a></li></ul></div>${groupLinks(k0, G.url)}</section>`,
