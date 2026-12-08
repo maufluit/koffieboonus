@@ -11,7 +11,7 @@ import zlib from "node:zlib";
 const readJson = (file, fallback) => { try { return JSON.parse(fs.readFileSync(file, "utf8")); } catch { return fallback; } };
 const CFG = readJson(process.env.KB_KM || "koffiemachines.json", {});
 const OUT = CFG.feed_bestand || "coolblue.json";
-const K = { link: "aw_deep_link", naam: "product_name", id: "aw_product_id", winkel_id: "merchant_product_id", foto: "merchant_image_url", foto_reserve: "aw_image_url", omschrijving: "description", categorie: "merchant_category", categorie_reserve: "category_name", prijs: "search_price", normale_prijs: "rrp_price", normale_prijs_reserve: "store_price", merk: "brand_name", voorraad: "in_stock", bezorgkosten: "delivery_cost", bijgewerkt: "last_updated", ...(CFG.kolommen || {}) };
+const K = { link: "aw_deep_link", naam: "product_name", id: "aw_product_id", winkel_id: "merchant_product_id", foto: "merchant_image_url", foto_reserve: "aw_image_url", omschrijving: "description", categorie: "merchant_category", categorie_reserve: "category_name", prijs: "search_price", normale_prijs: "rrp_price", normale_prijs_reserve: "store_price", merk: "brand_name", voorraad: "in_stock", bezorgkosten: "delivery_cost", bijgewerkt: "last_updated", beoordeling: "average_rating", aantal_reviews: "number_of_reviews", ...(CFG.kolommen || {}) };
 const warn = msg => { console.warn("Koffiemachines-feed: " + msg); if (process.env.GITHUB_ACTIONS) console.log("::warning title=Koffiemachines-feed::" + msg + " De sectie Koffiemachines wordt overgeslagen."); };
 
 // CSV lezen: komma, puntkomma, tab of | als scheidingsteken; velden tussen "..." mogen komma's, enters en "" bevatten.
@@ -62,8 +62,12 @@ export function toProducts(rows) {
       link, desc: get(r, "omschrijving").slice(0, 3000), // alleen om kenmerken (bar, liter, gram) te herkennen; wordt nooit getoond
       ship: dc === "" ? null : money(dc),
       upd: get(r, "bijgewerkt"),
+      // Beoordeling van Coolblue-klanten (alleen als de feed die heeft; 8 dec fase 2): getal 0-5 en eventueel het aantal reviews.
+      rating: (() => { const v = parseFloat(String(get(r, "beoordeling")).replace(",", ".")); return v > 0 && v <= 5 ? Math.round(v * 10) / 10 : null; })(),
+      reviews: (() => { const v = parseInt(get(r, "aantal_reviews"), 10); return v > 0 ? v : null; })(),
     });
   }
+  console.log(`Koffiemachines-feed: kolommen ${rows[0] ? Object.keys(rows[0]).join(", ") : "-"}; met beoordeling: ${list.filter(p => p.rating).length}, met aantal reviews: ${list.filter(p => p.reviews).length}`);
   console.log(`Koffiemachines-feed: ${rows.length} regels, ${list.length} koffiemachines op voorraad (overgeslagen: ${skipCat} geen koffiemachine, ${skipStock} niet op voorraad, ${skipBad} onvolledig).`);
   return list;
 }

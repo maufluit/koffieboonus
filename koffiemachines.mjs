@@ -239,6 +239,7 @@ const PAGE_CSS = [
   ".kmcon{grid-column:1/-1;margin:6px 0 0;font-size:14px;color:var(--mute)}.kmgo{grid-column:1/-1;margin-top:8px}",
   ".kmnote{font-size:13px;color:var(--mute);margin:8px 0 0}.kmcoffee{display:block;margin:16px 0 0;background:var(--kmsoft);border:1px solid var(--line);border-radius:12px;padding:12px 14px;color:var(--ink);font-weight:700;text-decoration:none;max-width:720px}.kmcoffee:hover{border-color:var(--ink)}",
   ".kmtips h3{font-size:16px;color:var(--title);margin:14px 0 2px}.kmtips p{margin:0}",
+  ".kmt3{color:var(--ink);font-weight:400}.kmrate,.kmkl{margin:2px 0 0;font-size:14px;color:var(--mute)}.kmster{color:var(--ink);font-weight:600;white-space:nowrap}.kmster span{color:var(--mute);font-weight:400}",
   // Merk- en modelpagina's: de hele lijst, inklapbaar, één regel per machine.
   ".kmall{margin:18px 0 0;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:0 14px}.kmall>summary{cursor:pointer;padding:12px 0;font-weight:700;color:var(--title);list-style-position:inside}.kmall>summary:focus-visible{outline:3px solid var(--orange);outline-offset:2px;border-radius:6px}.kmall[open]>summary{border-bottom:1px solid var(--line)}",
   ".kmrows{list-style:none;margin:0;padding:0}.kmrows li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:start;padding:10px 0;border-top:1px solid var(--line)}.kmrows li:first-child{border-top:0}.kmrows .kmn{color:var(--ink);font-weight:600}.kmrows small{display:block;font-weight:400;color:var(--mute);font-size:14px}.kmrows .kmpr{text-align:right;white-space:nowrap}.kmrows .kmpr s{color:var(--mute);margin-right:4px;font-size:14px}.kmrows .kmpr b{color:var(--title)}.kmrows .kmbtn{grid-column:1/-1;justify-self:start;padding:6px 12px;font-size:14px}@media (min-width:860px){.kmrows li{grid-template-columns:minmax(0,1fr) auto auto;align-items:center}.kmrows .kmbtn{grid-column:auto}}",
@@ -290,13 +291,29 @@ function groups(obj, kind) {
     let rx; try { rx = new RegExp(g.herkennen, "i"); } catch { console.warn(`koffiemachines.json: ${kind} ${sl}: 'herkennen' is geen geldige zoekregel`); return []; }
     const seen = new Set();
     const list = ACTIVE.flatMap(k => BY[k]).filter(p => rx.test(p.name) && (!g.soort || SOORT_OF.get(p.id) === g.soort) && !seen.has(p.id) && seen.add(p.id));
-    if (list.length < (Number(g.min) > 0 ? Number(g.min) : MIN_N)) { console.log(`Koffiemachines: ${kind} ${g.naam}: ${list.length} machine(s), te weinig voor een pagina`); return []; }
-    return [{ sl, kind, g, list: list.sort((a, b) => a.price - b.price), url: `${KM_URL}${sl}/` }];
+    const leeg = list.length < (Number(g.min) > 0 ? Number(g.min) : MIN_N);
+    if (leeg) console.log(`Koffiemachines: ${kind} ${g.naam}: ${list.length} machine(s), te weinig: pagina blijft bestaan, maar uit Google (noindex) en niet in de sitemap`);
+    return [{ sl, kind, g, leeg, list: list.sort((a, b) => a.price - b.price), url: `${KM_URL}${sl}/` }];
   });
 }
-const GROUPS = KM_ON ? [...groups(CFG.merken, "merk"), ...groups(CFG.modellen, "model")] : [];
+const ALL_GROUPS = KM_ON ? [...groups(CFG.merken, "merk"), ...groups(CFG.modellen, "model")] : [];
+const GROUPS = ALL_GROUPS.filter(G => !G.leeg); // in Google, in de sitemap en in de links
+const LEGE_GROEPEN = ALL_GROUPS.filter(G => G.leeg); // vaste adressen zonder genoeg machines: melding + alternatieven, noindex
 if (KM_ON && GROUPS.length) console.log(`Koffiemachines: merk/modelpagina's: ${GROUPS.map(G => `${G.sl} ${G.list.length}`).join(", ")}`);
-export const KM_URLS = KM_ON ? [KM_URL, ...ACTIVE.map(urlOf), ...GROUPS.map(G => G.url)] : [];
+export const KM_URLS = KM_ON ? [KM_URL, ...ACTIVE.map(urlOf), ...ALL_GROUPS.map(G => G.url)] : [];
+
+// ---------- fase 2 (8 dec): kleuren samenvoegen, kosten over 3 jaar, beoordeling ----------
+// Dezelfde machine in een andere kleur = één regel. Sleutel: naam zonder kleurwoorden en zonder kleurcode achter de laatste punt van het typenummer (EC685.BK -> EC685).
+const KLEUR = /\b(?:zwart|wit|zilver|zilvergrijs|rood|blauw|grijs|groen|geel|roze|beige|cr[eè]me|creme|titanium|rvs|goud|brons|koper|antraciet|mat|matzwart|black truffle|black truffel|black stainless(?: steel)?|brushed stainless steel|stainless steel|almond nougat|sea salt|oyster shell|damson blue|olive|cream|white|black|silver|red|blue|grey|gray|pink)\b/gi;
+const modelKey = p => p.name.replace(/\b([A-Z]{1,5}\d{2,5}(?:\.\d{1,3})?)\.[A-Z]{1,3}\b/g, "$1").replace(KLEUR, "").replace(/[\s,/-]+$/, "").replace(/\s{2,}/g, " ").trim().toLowerCase();
+// Per groep: de 'beste' uitvoering (grootste korting, anders goedkoopste) en hoeveel kleuren er zijn.
+function perModel(list) {
+  const m = new Map();
+  for (const p of list) { const k = modelKey(p); if (!m.has(k)) m.set(k, []); m.get(k).push(p); }
+  return [...m.values()].map(v => { const best = [...v].sort((a, b) => korting(b) - korting(a) || a.price - b.price)[0]; return { p: best, n: v.length, lo: Math.min(...v.map(x => x.price)), hi: Math.max(...v.map(x => x.price)), ids: new Set(v.map(x => x.id)) }; });
+}
+const kost3 = (p, x) => x && x.c ? p.price + CUPS_DAY * 365 * YEARS * x.c.cpk : null;
+const ster = p => p.rating ? `<span class="kmster" title="Gemiddelde beoordeling van klanten van ${esc(WINKEL)}">★ ${String(p.rating).replace(".", ",")}${p.reviews ? ` <span>(${p.reviews})</span>` : ""}</span>` : "";
 // Black Friday: de machines met de grootste prijsverlaging (volgens de normale prijs in de feed), hoogstens 3, uit verschillende soorten.
 const BF_PICKS = [];
 if (KM_ON) {
@@ -319,14 +336,14 @@ export function kmBlackFriday() {
 }
 
 // ---------- pagina's ----------
-function page(tpl, { url, title, desc, trail, body, ld, script = "" }) {
+function page(tpl, { url, title, desc, trail, body, ld, script = "", noindex = false }) {
   const { start, footer, theme } = partsOf(tpl);
   const canon = SITE + url;
   const crumbLd = { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: trail.map((t, i) => ({ "@type": "ListItem", position: i + 1, name: t.name, item: SITE + t.url })) };
   const head = [
     `<title>${esc(title)}</title>`,
     `<meta name="description" content="${esc(desc)}">`,
-    `<meta name="robots" content="index,follow,max-image-preview:large">`,
+    `<meta name="robots" content="${noindex ? "noindex,follow" : "index,follow,max-image-preview:large"}">`,
     `<link rel="canonical" href="${canon}">`,
     `<meta property="og:type" content="website"><meta property="og:locale" content="nl_NL"><meta property="og:site_name" content="Koffieboonus">`,
     `<meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${canon}">`,
@@ -406,9 +423,10 @@ function card(x, st, pick, i) {
   const goId = pick.go;
   const img = p.img ? `<img src="${esc(p.img)}" alt="" width="84" height="96" loading="lazy" referrerpolicy="no-referrer" decoding="async">` : ICON;
   const price = p.rrp ? `<s>${eurP(p.rrp)}</s>${eurP(p.price)}<span class="kmsale">In de aanbieding</span>` : eurP(p.price);
-  const cpk = x.c ? `<p class="kmcpk"><span class="nw">±${eur(x.c.cpk)}</span> per kopje met ${esc(x.s.word)} in de aanbieding</p>` : "";
+  const t3 = kost3(p, x);
+  const cpk = x.c ? `<p class="kmcpk"><span class="nw">±${eur(x.c.cpk)}</span> per kopje met ${esc(x.s.word)} in de aanbieding${t3 ? `<br><span class="kmt3">Machine + koffie over ${YEARS} jaar: <b class="nw">±${eur0(t3)}</b></span>` : ""}</p>` : "";
   const btn = kmLink(p);
-  return `<article class="kmc${i === 0 && slot === "onze_keuze" ? " top" : ""}" id="${esc("m-" + slug(p.name))}"><div class="kmb">${slot === "onze_keuze" ? "★ " : ""}${esc(badge)}</div><div class="kmimg">${img}</div><div><h3>${esc(p.name)}</h3><p class="kmp">${price}</p>${feats.length ? `<ul>${feats.map(f => `<li>${esc(f)}</li>`).join("")}</ul>` : ""}${cpk}</div>${nadeel ? `<p class="kmcon">Nadeel: ${esc(nadeel.replace(/^nadeel:\s*/i, "").replace(/^./, c => c.toLowerCase()))}</p>` : ""}${btn ? `<div class="kmgo">${btn}</div>` : ""}</article>`;
+  return `<article class="kmc${i === 0 && slot === "onze_keuze" ? " top" : ""}" id="${esc("m-" + slug(p.name))}"><div class="kmb">${slot === "onze_keuze" ? "★ " : ""}${esc(badge)}</div><div class="kmimg">${img}</div><div><h3>${esc(p.name)}</h3><p class="kmp">${price}</p>${ster(p) ? `<p class="kmrate">${ster(p)} bij ${esc(WINKEL)}</p>` : ""}${pick.kleuren > 1 ? `<p class="kmkl">Ook in ${pick.kleuren - 1} andere ${pick.kleuren - 1 === 1 ? "kleur" : "kleuren"}</p>` : ""}${feats.length ? `<ul>${feats.map(f => `<li>${esc(f)}</li>`).join("")}</ul>` : ""}${cpk}</div>${nadeel ? `<p class="kmcon">Nadeel: ${esc(nadeel.replace(/^nadeel:\s*/i, "").replace(/^./, c => c.toLowerCase()))}</p>` : ""}${btn ? `<div class="kmgo">${btn}</div>` : ""}</article>`;
 }
 
 function soortPage(tpl, x, st, picks, h) {
@@ -455,10 +473,11 @@ function groupPage(tpl, G, st, h) {
   const stOf = k => st.find(x => x.k === k);
   const list = G.list, naam = G.g.naam, merk = G.kind === "merk";
   const sale = list.filter(korting).sort((a, b) => korting(b) - korting(a) || a.price - b.price);
-  const min = list[0].price, max = list.at(-1).price;
+  const min = list.length ? list[0].price : 0, max = list.length ? list.at(-1).price : 0;
   // Kaartjes (max 3): merk = grootste korting, aangevuld met de goedkoopste van een andere soort; model = goedkoopste uitvoering, grootste korting, dan de volgende.
   const top = [], used = new Set();
-  const put = (p, badge) => { if (p && !used.has(p.id) && top.length < 3) { used.add(p.id); top.push({ p, badge, slot: "extra" }); } };
+  const models = perModel(list), mOf = new Map(); models.forEach(m => m.ids.forEach(id => mOf.set(id, m)));
+  const put = (p, badge) => { const m = p && mOf.get(p.id); if (m && !used.has(m) && top.length < 3) { used.add(m); top.push({ p, badge, slot: "extra", kleuren: m.n }); } };
   if (merk) {
     sale.slice(0, 3).forEach(p => put(p, SOORT[SOORT_OF.get(p.id)].label));
     const ks = new Set(top.map(t => SOORT_OF.get(t.p.id)));
@@ -473,34 +492,37 @@ function groupPage(tpl, G, st, h) {
   }
   top.forEach(t => { t.go = goOf(t.p); });
   const cards = top.map((t, i) => card(stOf(SOORT_OF.get(t.p.id)), st, t, i)).join("");
-  const row = p => { const k = SOORT_OF.get(p.id), go = goOf(p), kp = korting(p); return `<li><span class="kmn">${esc(p.name)}<small>${esc(SOORT[k].label)}${kp ? ` · <span class="kmsale" style="margin-left:0">${kp}% korting</span>` : ""}</small></span><span class="kmpr">${kp ? `<s>${eurP(p.rrp)}</s>` : ""}<b>${eurP(p.price)}</b></span>${kmLink(p)}</li>`; };
-  const all = `<details class="kmall"${list.length <= 6 ? " open" : ""}><summary>${merk ? `Alle ${list.length} ${esc(naam)}-koffiemachines` : `Alle ${list.length} uitvoeringen van de ${esc(naam)}`}${sale.length ? ": eerst met korting" : ", op prijs"}</summary><ul class="kmrows">${[...sale, ...list.filter(p => !korting(p))].map(row).join("")}</ul></details>`;
+  const row = m => { const p = m.p, k = SOORT_OF.get(p.id), kp = korting(p), t3 = kost3(p, stOf(k)); return `<li><span class="kmn">${esc(p.name)}<small>${esc(SOORT[k].label)}${kp ? ` · <span class="kmsale" style="margin-left:0">${kp}% korting</span>` : ""}${m.n > 1 ? ` · in ${m.n} kleuren${m.lo < m.hi ? ` (${eurP(m.lo)}–${eurP(m.hi)})` : ""}` : ""}${t3 ? ` · ±${eur0(t3)} over ${YEARS} jaar met koffie` : ""}${p.rating ? ` · ${ster(p)}` : ""}</small></span><span class="kmpr">${kp ? `<s>${eurP(p.rrp)}</s>` : ""}<b>${eurP(p.price)}</b></span>${kmLink(p)}</li>`; };
+  const nSale = models.filter(m => korting(m.p)).length;
+  const rows = [...models.filter(m => korting(m.p)).sort((a, b) => korting(b.p) - korting(a.p) || a.p.price - b.p.price), ...models.filter(m => !korting(m.p)).sort((a, b) => a.p.price - b.p.price)];
+  const all = `<details class="kmall"${rows.length <= 6 ? " open" : ""}><summary>${merk ? `Alle ${rows.length} ${esc(naam)}-koffiemachines` : `Alle ${rows.length} ${rows.length === 1 ? "versie" : "versies"} van de ${esc(naam)}`}${rows.length < list.length ? ` (${list.length} met kleuren)` : ""}${sale.length ? ": eerst met korting" : ", op prijs"}</summary><ul class="kmrows">${rows.map(row).join("")}</ul></details>`;
   const nGo = top.filter(t => t.go).length + list.filter(p => goOf(p)).length;
   const k0 = merk ? null : G.g.soort, x0 = k0 ? stOf(k0) : null;
   const term = merk ? `${naam} koffiemachine aanbieding` : `${naam} aanbieding`;
-  const saleTxt = sale.length ? `Nu ${sale.length === list.length ? "allemaal" : sale.length} in de aanbieding, tot ${korting(sale[0])}% korting.` : `Nu is er geen in de aanbieding; we laten ze wel allemaal zien, op prijs.`;
+  const leegTxt = G.leeg ? `<p class="kmres"><strong>${esc(WINKEL)} heeft nu ${list.length ? `maar ${list.length} ${list.length === 1 ? "uitvoering" : "uitvoeringen"}` : "geen"} van de ${esc(naam)}.</strong> ${k0 ? `Bekijk <a href="${urlOf(k0)}">onze keuzes voor ${esc(SOORT[k0].mv[1])}</a>, of kijk later nog eens.` : `Bekijk <a href="${KM_URL}">alle soorten machines</a>, of kijk later nog eens.`}</p>` : "";
+  const saleTxt = sale.length ? `Nu ${nSale === models.length ? "allemaal" : nSale} in de aanbieding, tot ${korting(sale[0])}% korting.` : `Nu is er geen in de aanbieding; we laten ze wel allemaal zien, op prijs.`;
   const lead = merk
-    ? `${esc(naam)} heeft bij ${esc(WINKEL)} nu ${list.length} koffiemachines: ${esc(telSoort(list))}. Van ${eurP(min)} tot ${eurP(max)}. ${esc(saleTxt)}`
-    : `De ${esc(naam)} is er bij ${esc(WINKEL)} in ${list.length} uitvoeringen, van ${eurP(min)} tot ${eurP(max)}. ${esc(saleTxt)}${G.g.soort === "nespresso" && list.some(isMelk) && list.some(p => !isMelk(p)) ? ` ${list.filter(isMelk).length} ${list.filter(isMelk).length === 1 ? "uitvoering heeft" : "uitvoeringen hebben"} een melkopschuimer erbij.` : ""}`;
+    ? `${esc(naam)} heeft bij ${esc(WINKEL)} nu ${models.length} koffiemachines${models.length < list.length ? ` (${list.length} met alle kleuren)` : ""}: ${esc(telSoort(models.map(m => m.p)))}. Van ${eurP(min)} tot ${eurP(max)}. ${esc(saleTxt)}`
+    : `De ${esc(naam)} is er bij ${esc(WINKEL)} in ${models.length} ${models.length === 1 ? "versie" : "versies"}${models.length < list.length ? ` en ${list.length} uitvoeringen met kleuren` : ""}, van ${eurP(min)} tot ${eurP(max)}. ${esc(saleTxt)}${G.g.soort === "nespresso" && list.some(isMelk) && list.some(p => !isMelk(p)) ? ` ${list.filter(isMelk).length} ${list.filter(isMelk).length === 1 ? "uitvoering heeft" : "uitvoeringen hebben"} een melkopschuimer erbij.` : ""}`;
   const pg = x0 ? pages.get(x0.s.page) : null, nC = pg && pg.indexable ? pg.list.length : 0;
   const kost = x0 && x0.c ? `<p>${esc(x0.s.uitleg)} Met de ${esc(x0.s.word)} van deze week kost een kopje <span class="nw">±${eur(x0.c.cpk)}</span>. <a href="${urlOf(k0)}">Vergelijk met andere ${esc(x0.s.mv[1])} ›</a></p>` : "";
   const coffee = nC ? `<a class="kmcoffee" href="${x0.s.page}">${esc(x0.s.word.charAt(0).toUpperCase() + x0.s.word.slice(1))} voor deze machine in de aanbieding: ${nC} deze week →</a>` : "";
   const soortLinks = [...new Set(list.map(p => SOORT_OF.get(p.id)))].map(k => `<li><a href="${urlOf(k)}">${esc(SOORT[k].term)}</a></li>`).join("");
   const body = [
-    `<section class="pagehead"><h1>${esc(term)}</h1><p class="kmlead">${lead}</p></section>`,
-    kost,
+    `<section class="pagehead"><h1>${esc(term)}</h1>${list.length ? `<p class="kmlead">${lead}</p>` : ""}</section>`,
+    leegTxt, kost,
     `<section aria-labelledby="km-nu"><h2 id="km-nu">${sale.length ? "Beste kansen nu" : merk ? "Goedkoopste per soort" : "Goedkoopste uitvoeringen"}</h2>${nGo ? adNotice({ knop: "een knop", keuze: "welke machines bovenaan staan, bepalen wij zelf: de grootste korting en de laagste prijs" }) : ""}<div class="kmcards">${cards}</div>${all}<p class="kmnote">Prijzen bij ${esc(WINKEL)} op ${esc(dateNL(upd))}. Ze kunnen veranderen: controleer de prijs altijd bij de winkel. ${esc(WINKEL)} noemt de doorgestreepte prijs de normale prijs; of dat de laagste prijs van de afgelopen 30 dagen is, weten we niet.</p>${coffee}</section>`,
     x0 ? `<section class="kmtips" aria-labelledby="km-tips"><h2 id="km-tips">Waar let je op bij ${esc(x0.s.machine)}?</h2>${x0.s.tips.map(([t, p]) => `<h3>${esc(t)}</h3><p>${esc(p)}</p>`).join("")}</section>` : "",
-    `<section aria-labelledby="km-hoe"><h2 id="km-hoe">Welke machines staan hier?</h2><p>Alle ${merk ? `koffiemachines van ${esc(naam)}` : `uitvoeringen van de ${esc(naam)}`} die nu bij ${esc(WINKEL)} te koop zijn: eerst die met korting (grootste korting bovenaan), daarna de rest op prijs. Bij de kaartjes bovenaan staan ${sale.length ? "de grootste kortingen en " : ""}de laagste prijzen.${GO_ON ? " Koop je via onze knop, dan krijgen wij een kleine commissie van de winkel. Dat bepaalt nooit welke machines we laten zien of in welke volgorde." : ""} Twijfel je welke soort machine bij je past? <a href="${KM_URL}">Doe de keuzehulp ›</a></p></section>`,
+    `<section aria-labelledby="km-hoe"><h2 id="km-hoe">Welke machines staan hier?</h2><p>Alle ${merk ? `koffiemachines van ${esc(naam)}` : `uitvoeringen van de ${esc(naam)}`} die nu bij ${esc(WINKEL)} te koop zijn: eerst die met korting (grootste korting bovenaan), daarna de rest op prijs. Dezelfde machine in een andere kleur staat op één regel. Bij de kaartjes bovenaan staan ${sale.length ? "de grootste kortingen en " : ""}de laagste prijzen.${GO_ON ? " Koop je via onze knop, dan krijgen wij een kleine commissie van de winkel. Dat bepaalt nooit welke machines we laten zien of in welke volgorde." : ""} Twijfel je welke soort machine bij je past? <a href="${KM_URL}">Doe de keuzehulp ›</a></p></section>`,
     `<section class="more"><h2>Meer koffiemachines</h2><div class="grp"><h3>Per soort</h3><ul class="links">${soortLinks}<li><a href="${KM_URL}">Welke machine past bij jou?</a></li></ul></div>${groupLinks(k0, G.url)}</section>`,
   ].join("\n");
   const ld = [{ "@context": "https://schema.org", "@type": "ItemList", name: term, itemListElement: list.slice(0, 30).map((p, i) => ({ "@type": "ListItem", position: i + 1, item: { "@type": "Product", name: p.name, ...(p.img && /^https:/.test(p.img) ? { image: p.img } : {}), ...(p.brand ? { brand: { "@type": "Brand", name: p.brand } } : {}), offers: { "@type": "Offer", price: p.price.toFixed(2), priceCurrency: "EUR", availability: "https://schema.org/InStock", seller: { "@type": "Organization", name: WINKEL } } } })) }];
   const trail = [{ name: "Koffieboonus", url: "/" }, { name: "Koffiemachines", url: KM_URL }, ...(k0 ? [{ name: SOORT[k0].label, url: urlOf(k0) }] : []), { name: naam, url: G.url }];
   return page(tpl, {
     url: G.url,
-    title: `${term}${merk ? "" : " en prijs"}: ${sale.length ? `${sale.length} met korting` : `vanaf ${eurP(min)}`} | Koffieboonus`,
-    desc: `${merk ? `Alle ${list.length} ${naam}-koffiemachines` : `Alle ${list.length} uitvoeringen van de ${naam}`} bij ${WINKEL} op prijs, vanaf ${eurP(min)}.${sale.length ? ` Nu ${sale.length} in de aanbieding, tot ${korting(sale[0])}% korting.` : ""} Met wat een kopje kost met de koffie van deze week.`,
-    trail, body, ld,
+    title: `${term}${merk ? "" : " en prijs"}: ${sale.length ? `${nSale} met korting` : `vanaf ${eurP(min)}`} | Koffieboonus`,
+    desc: `${merk ? `Alle ${models.length} ${naam}-koffiemachines` : `Alle versies van de ${naam}`} bij ${WINKEL} op prijs, vanaf ${eurP(min)}.${sale.length ? ` Nu ${nSale} in de aanbieding, tot ${korting(sale[0])}% korting.` : ""} Met wat een kopje en ${YEARS} jaar koffie kost met de aanbiedingen van deze week.`,
+    trail, body, ld, noindex: !!G.leeg,
   });
 }
 
@@ -521,6 +543,7 @@ export function writeKoffiemachines(out, tpl, h) {
   write(KM_URL, startPage(tpl, st, upd, deals), st.flatMap(listOf));
   for (const x of st) write(urlOf(x.k), soortPage(tpl, x, st, PICKS.get(x.k), { ...h, upd }), listOf(x));
   for (const G of GROUPS) write(G.url, groupPage(tpl, G, st, { ...h, upd }), G.list.map(p => ({ id: p.id, deal: p.price, pct: p.rrp || 0, end: "", pp: null, shop: SOORT_OF.get(p.id), type: "Koffiemachine" })));
+  for (const G of LEGE_GROEPEN) { const dir = path.join(out, G.url); fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(path.join(dir, "index.html"), groupPage(tpl, G, st, { ...h, upd })); }
   const nGo = writeGoPages(out, tpl);
   console.log(`Koffiemachines: ${lines.length} pagina's (waarvan ${GROUPS.length} merk/model), ${[...PICKS.values()].reduce((a, c) => a + c.picks.length, 0)} gekozen machines, /go/-pagina's: ${nGo}`);
   return lines;

@@ -372,6 +372,11 @@
       "naam": "Dolce Gusto Genio S",
       "herkennen": "genio s",
       "soort": "dolce-gusto"
+    },
+    "test-leeg": {
+      "naam": "Senseo Switch",
+      "herkennen": "senseo switch",
+      "soort": "senseo"
     }
   }
 }
