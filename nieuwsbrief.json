@@ -4,6 +4,6 @@
     "aan: false = de site is letter voor letter gelijk aan daarvoor. aan: true alleen samen met: tellertje gepubliceerd met de Laposta-instellingen, privacy_datum in site-gegevens.json bijgewerkt, akkoord Maurits.",
     "url: /aanmelden op het eigen Cloudflare-tellertje. Het formulier is een gewoon formulier: geen scripts van anderen, geen cookies. E-mailadressen staan alleen bij Laposta."
   ],
-  "aan": false,
+  "aan": true,
   "url": "https://koffieboonus-feedback.koffieboonus.workers.dev/aanmelden"
 }

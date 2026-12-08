@@ -43,7 +43,7 @@ ${vb ? `<p class="nb-vb" id="nb-vb" hidden>${vb}</p>` : ""}
 <input type="email" name="email" required autocomplete="email" placeholder="jouw@e-mailadres.nl" aria-label="Je e-mailadres">
 <button type="submit" id="nb-b" data-start="Stuur me de zondagmail" data-leeg="Hou me op de hoogte">Aanmelden</button>
 </form>
-<small>Gratis. Afmelden met één klik. Je krijgt eerst een mail om je aanmelding te bevestigen. We gebruiken je adres alleen hiervoor. <a href="/privacy/">Privacy</a></small>
+<small>Gratis. Afmelden met één klik, onderaan elke mail. We gebruiken je adres alleen hiervoor. <a href="/privacy/">Privacy</a></small>
 </section>`;
 
 const JS = `<script>document.addEventListener("DOMContentLoaded",function(){var nb=document.getElementById("nb");if(!nb)return;
@@ -65,5 +65,5 @@ export function nieuwsbriefInject(tpl, deals) {
 
 // Alinea voor de privacyverklaring (alleen als het blok aan staat).
 export function nieuwsbriefPrivacy() {
-  return NB_ON ? `<h2>Als je je aanmeldt voor de zondagmail</h2><p>Meld je je aan, dan bewaren we je e-mailadres om je elke zondag de koffieaanbiedingen te sturen (grondslag: toestemming). Kies je ook een supermarkt of soort koffie, dan bewaren we die erbij om de mail beter te laten passen. Dat alles staat bij onze nieuwsbriefdienst Laposta in Nederland; ons eigen tellertje bij Cloudflare geeft je aanmelding alleen door en bewaart je e-mailadres niet. Laposta krijgt ook het IP-adres van het moment van aanmelden, als bewijs dat jij je hebt aangemeld. Je bevestigt je aanmelding eerst via een mail. Afmelden kan altijd met één klik onderaan elke mail; dan halen we je gegevens weg. We tellen of je de mail opent en op een link klikt, alleen om de mail beter te maken.</p>` : "";
+  return NB_ON ? `<h2>Als je je aanmeldt voor de zondagmail</h2><p>Meld je je aan, dan bewaren we je e-mailadres om je elke zondag de koffieaanbiedingen te sturen (grondslag: toestemming). Kies je ook een supermarkt of soort koffie, dan bewaren we die erbij om de mail beter te laten passen. Dat alles staat bij onze nieuwsbriefdienst Laposta in Nederland; ons eigen tellertje bij Cloudflare geeft je aanmelding alleen door en bewaart je e-mailadres niet. Laposta krijgt ook het IP-adres van het moment van aanmelden, als bewijs dat jij je hebt aangemeld. Afmelden kan altijd met één klik onderaan elke mail; dan halen we je gegevens weg. We tellen of je de mail opent en op een link klikt, alleen om de mail beter te maken.</p>` : "";
 }

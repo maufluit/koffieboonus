@@ -1,6 +1,6 @@
 // Aanmelden voor de zondagmail van Koffieboonus (besluiten Maurits 2 dec 2026).
-// Route 1: POST /aanmelden  (gewoon formulier van koffieboonus.nl) -> zet het adres bij Laposta (lijst met dubbele bevestiging)
-//          en toont een pagina "Check je mail" met daaronder optioneel: jouw supermarkt en soort koffie.
+// Route 1: POST /aanmelden  (gewoon formulier van koffieboonus.nl) -> zet het adres bij Laposta (lijst zonder dubbele bevestiging: die is bij Laposta alleen betaald; besluit Maurits 8 dec)
+//          en toont een pagina "Je bent aangemeld" met daaronder optioneel: jouw supermarkt en soort koffie.
 // Route 2: POST /voorkeur    (formulier op die pagina) -> slaat supermarkt en soort op bij Laposta.
 // Geheime instellingen bij Cloudflare (nooit in deze openbare code): LAPOSTA_API_KEY, LAPOSTA_LIJST, NB_GEHEIM.
 // Ontbreekt er één, dan doet de aanmelding niets en zegt de pagina dat het nu niet lukt.
@@ -76,7 +76,7 @@ export async function aanmelden(req, env, thuis) {
   if (!actief) return html(pagina("Aanmelden lukt nu niet", `<h1>Aanmelden lukt nu even niet</h1><p>Probeer het later nog eens. Sorry!</p>`, terug0), 503);
   let f; try { f = await req.formData(); } catch { return html(pagina("Er ging iets mis", `<h1>Er ging iets mis</h1>`, terug0), 400); }
   const terug = veiligPad(f.get("p"));
-  if (f.get("website")) return html(pagina("Bijna klaar", `<h1>Bijna klaar!</h1><p>Check je mail.</p>`, terug)); // honingpot: robot, doe niets
+  if (f.get("website")) return html(pagina("Je bent aangemeld", `<h1>Je bent aangemeld!</h1>`, terug)); // honingpot: robot, doe niets
   const email = geldigAdres(f.get("email"));
   if (!email) return html(pagina("Controleer je e-mailadres", `<h1>Dat e-mailadres klopt niet helemaal</h1><p>Ga terug en probeer het nog eens.</p>`, terug), 400);
   const winkel = WINKELS.includes(f.get("w")) ? f.get("w") : "";
@@ -94,9 +94,9 @@ export async function aanmelden(req, env, thuis) {
   }
   if (!thuis && env.DB) await env.DB.prepare("INSERT INTO events (dag, t, p, v) VALUES (?1, ?2, ?3, ?4)").bind(new Date().toISOString().slice(0, 10), "nb", terug, "aanmelding").run();
   const bewijs = await maakBewijs(env.NB_GEHEIM, id);
-  return html(pagina("Check je mail", `<h1>Bijna klaar! Check je mail</h1>
-<p>We hebben je een mail gestuurd. Klik op de knop in die mail om je aanmelding te bevestigen. Daarna krijg je elke zondag de beste koffieaanbiedingen.</p>
-<p class="mute">Niets gekregen? Kijk even in je spam of reclamemap.</p>${voorkeurForm(bewijs, winkel, terug)}`, terug));
+  return html(pagina("Je bent aangemeld", `<h1>Je bent aangemeld!</h1>
+<p>Vanaf zondag krijg je elke week de beste koffieaanbiedingen in je mail.</p>
+<p class="mute">Afmelden kan altijd met één klik, onderaan elke mail. Niets gekregen op zondag? Kijk even in je spam of reclamemap.</p>${voorkeurForm(bewijs, winkel, terug)}`, terug));
 }
 
 export async function voorkeur(req, env) {
@@ -107,6 +107,6 @@ export async function voorkeur(req, env) {
   if (!id) return html(pagina("Er ging iets mis", `<h1>Er ging iets mis</h1><p>Je aanmelding staat wel. Je voorkeur kun je later altijd nog doorgeven.</p>`, terug), 400);
   const w = WINKELS.includes(f.get("w")) ? f.get("w") : "", s = SOORTEN.includes(f.get("s")) ? f.get("s") : "";
   const r = await laposta(env, "member/" + encodeURIComponent(id), { list_id: env.LAPOSTA_LIJST, "custom_fields[supermarkt]": w, "custom_fields[soort]": s });
-  if (!r.ok) { console.log("laposta voorkeur mislukt", r.status, JSON.stringify(r.j?.error || {})); return html(pagina("Lukt nu niet", `<h1>Opslaan lukt nu even niet</h1><p>Je aanmelding staat wel. Vergeet niet je mail te bevestigen.</p>`, terug), 502); }
-  return html(pagina("Opgeslagen", `<h1>Opgeslagen</h1><p class="ok">${w || s ? `Je kiest: ${esc([w, s].filter(Boolean).join(" · "))}.` : "Prima, je krijgt de algemene mail."}</p><p>Vergeet niet je aanmelding te bevestigen via de mail die we je stuurden.</p><a class="knop" href="${esc(SITE + terug)}">Terug naar de aanbiedingen</a>`, terug));
+  if (!r.ok) { console.log("laposta voorkeur mislukt", r.status, JSON.stringify(r.j?.error || {})); return html(pagina("Lukt nu niet", `<h1>Opslaan lukt nu even niet</h1><p>Je aanmelding staat wel.</p>`, terug), 502); }
+  return html(pagina("Opgeslagen", `<h1>Opgeslagen</h1><p class="ok">${w || s ? `Je kiest: ${esc([w, s].filter(Boolean).join(" · "))}.` : "Prima, je krijgt de algemene mail."}</p><a class="knop" href="${esc(SITE + terug)}">Terug naar de aanbiedingen</a>`, terug));
 }

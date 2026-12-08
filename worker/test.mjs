@@ -71,7 +71,7 @@ const form = (pad, velden, origin = "https://koffieboonus.nl") => new Request("h
 const r1 = await w.fetch(form("/aanmelden", { email: "jan@voorbeeld.nl", p: "/lavazza/", w: "Jumbo" }), nbEnv);
 assert.equal(r1.status, 200);
 const t1 = await r1.text();
-assert.match(t1, /Check je mail/);
+assert.match(t1, /Je bent aangemeld/);
 assert.match(t1, /<option selected>Jumbo<\/option>/, "favoriete winkel vooraf gekozen");
 assert.match(calls[0].u, /api\.laposta\.nl\/v2\/member$/);
 assert.match(calls[0].body, /list_id=L1/);
