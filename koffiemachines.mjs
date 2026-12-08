@@ -304,8 +304,8 @@ export const KM_URLS = KM_ON ? [KM_URL, ...ACTIVE.map(urlOf), ...ALL_GROUPS.map(
 
 // ---------- fase 2 (8 dec): kleuren samenvoegen, kosten over 3 jaar, beoordeling ----------
 // Dezelfde machine in een andere kleur = één regel. Sleutel: naam zonder kleurwoorden en zonder kleurcode achter de laatste punt van het typenummer (EC685.BK -> EC685).
-const KLEUR = /\b(?:zwart|wit|zilver|zilvergrijs|rood|blauw|grijs|groen|geel|roze|beige|cr[eè]me|creme|titanium|rvs|goud|brons|koper|antraciet|mat|matzwart|black truffle|black truffel|black stainless(?: steel)?|brushed stainless steel|stainless steel|almond nougat|sea salt|oyster shell|damson blue|olive|cream|white|black|silver|red|blue|grey|gray|pink)\b/gi;
-const modelKey = p => p.name.replace(/\b([A-Z]{1,5}\d{2,5}(?:\.\d{1,3})?)\.[A-Z]{1,3}\b/g, "$1").replace(KLEUR, "").replace(/[\s,/-]+$/, "").replace(/\s{2,}/g, " ").trim().toLowerCase();
+const KLEUR = /\b(?:zwart|wit|zilver|zilvergrijs|rood|blauw|grijs|groen|geel|roze|beige|cr[eè]me|creme|titanium|rvs|goud|brons|koper|antraciet|kersenrood|mat|matzwart|black truffle|black truffel|black stainless(?: steel)?|brushed stainless steel|stainless steel|almond nougat|sea salt|oyster shell|damson blue|olive|cream|white|black|silver|red|blue|grey|gray|pink)\b/gi;
+const modelKey = p => (p.colour ? p.name.split(new RegExp(`\\s*\\b${p.colour.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i")).join(" ") : p.name).replace(/\b([A-Z]{1,5}\d{2,5}(?:\.\d{1,3})?)\.[A-Z]{1,4}\b/g, "$1").replace(KLEUR, "").replace(/[\s,/-]+$/, "").replace(/\s{2,}/g, " ").trim().toLowerCase();
 // Per groep: de 'beste' uitvoering (grootste korting, anders goedkoopste) en hoeveel kleuren er zijn.
 function perModel(list) {
   const m = new Map();
