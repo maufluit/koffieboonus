@@ -1,6 +1,8 @@
 // Aanmelden voor de zondagmail van Koffieboonus (besluiten Maurits 2 dec 2026).
 // Route 1: POST /aanmelden  (gewoon formulier van koffieboonus.nl) -> zet het adres bij Laposta (lijst zonder dubbele bevestiging: die is bij Laposta alleen betaald; besluit Maurits 8 dec)
 //          en toont een pagina "Je bent aangemeld" met daaronder optioneel: jouw supermarkt en soort koffie.
+// Soort koffie (wens Maurits 8 dec): de keuzelijst begint bij "Kies, bijvoorbeeld koffiebonen" zodat mensen zien dat ze iets kunnen kiezen,
+// maar wie niets kiest krijgt GEEN soort opgeslagen (waarde leeg = algemene mail).
 // Route 2: POST /voorkeur    (formulier op die pagina) -> slaat supermarkt en soort op bij Laposta.
 // Geheime instellingen bij Cloudflare (nooit in deze openbare code): LAPOSTA_API_KEY, LAPOSTA_LIJST, NB_GEHEIM.
 // Ontbreekt er één, dan doet de aanmelding niets en zegt de pagina dat het nu niet lukt.
@@ -66,7 +68,7 @@ function voorkeurForm(bewijs, winkel, terug) {
 <p class="mute">Niet verplicht. Dan zetten we jouw supermarkt bovenaan in de mail.</p>
 <input type="hidden" name="b" value="${esc(bewijs)}"><input type="hidden" name="p" value="${esc(terug)}">
 <label for="w">Waar doe je meestal boodschappen?</label><select id="w" name="w">${opties(WINKELS, winkel)}</select>
-<label for="s">Welke koffie drink je meestal?</label><select id="s" name="s">${opties(SOORTEN, "Koffiebonen")}</select>
+<label for="s">Welke koffie drink je meestal?</label><select id="s" name="s"><option value="" selected>Kies, bijvoorbeeld koffiebonen</option>${SOORTEN.map(x => `<option>${esc(x)}</option>`).join("")}<option value="">Maakt niet uit</option></select>
 <button type="submit">Opslaan</button></form>`;
 }
 
