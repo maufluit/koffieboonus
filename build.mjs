@@ -17,6 +17,7 @@ import { ZT, HEAD_TERMS, headOf as headOf0 } from "./zoektermen.mjs"; // grote z
 import { gemakInject, writeManifest } from "./gemak.mjs";
 import { RP_ON, RP_URL, writeRekenpagina } from "./rekenpagina.mjs";
 import { OW, ontwerpInject, ladder } from "./ontwerp.mjs"; // ontwerp rest van de site (ontwerp.json). Uit = site ongewijzigd. // rekenpagina /wat-kost-een-kopje-koffie/ (rekenpagina.json). Uit = site ongewijzigd.
+import { KM_URLS, KM_SLUG, kmInject, kmBack, kmBlackFriday, writeKoffiemachines } from "./koffiemachines.mjs"; // koffiemachines (koffiemachines.json + coolblue.json). Uit = site ongewijzigd.
 import { DC, DC_URL, DC_SLUG, markDecaf, decafTag, decafInject, decafPage, decafLink } from "./cafeinevrij.mjs"; // cafeïnevrije koffie (cafeinevrij.json). Uit = site ongewijzigd. // favoriete supermarkt, beginscherm, delen (gemak.json). Uit = site ongewijzigd.
 // Verbeteringen voor meer bezoekers (groeiplan): elk met een schakelaar in groei.json. Alles uit = site zoals daarvoor.
 // Black Friday-pagina /black-friday-koffie/: aan/uit en instellingen in black-friday.json (zie black-friday.mjs).
@@ -32,6 +33,7 @@ tpl = decafInject(tpl); // cafeinevrij.json: label 'Cafeïnevrij' en de pagina /
 tpl = nieuwsbriefInject(tpl, raw.deals); // nieuwsbrief.json: aanmeldblok zondagmail (vóór feedback: het blok komt boven de duimpjes). Uit = pagina's ongewijzigd.
 tpl = feedbackInject(tpl); // feedback.json: duimpjes + "Wat miste je?" + anonieme kliktelling. Uit = pagina's ongewijzigd.
 tpl = tpl.replace("</div></footer>", () => footerLinks() + "</div></footer>"); // links naar de informatiepagina's onderaan elke pagina (alleen als ze bestaan)
+tpl = kmInject(tpl); // koffiemachines.json: menu 'Koffie' / 'Koffiemachines' in de kop van elke pagina
 tpl = ontwerpInject(tpl); // ontwerp.json: stijl, Ook bekijken inklappen, voettekst (na de footer-links)
 if (ZT.paginas) tpl = tpl.replace("</style>", () => ".zt{margin:28px 0 0}.zt h2{font-size:20px;color:var(--title);margin:0 0 8px}.zt h3{font-size:16px;color:var(--title);margin:16px 0 4px}.zt p{margin:0 0 8px;max-width:70ch}.ztwrap{overflow-x:auto}.zttab{border-collapse:separate;border-spacing:0;width:100%;max-width:720px;background:var(--card);border:1px solid var(--line);border-radius:12px;font-size:15px}.zttab th,.zttab td{padding:8px 12px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}.zttab th:first-child{text-align:left;white-space:normal}.zttab thead th{font-size:13px;color:var(--mute);font-weight:600}.zttab tbody tr:last-child th,.zttab tbody tr:last-child td{border-bottom:0}.zttab a{color:var(--ink);font-weight:600}@media (max-width:480px){.zttab th,.zttab td{padding:8px 7px}.zttab thead th{white-space:normal}}</style>");
 if (NU.goedkoopste) tpl = tpl.replace("</style>", () => ".hublist{margin:8px 0 0;padding-left:20px}.hublist li{margin:2px 0}.hublist a{color:var(--ink);font-weight:600}.hubsec{scroll-margin-top:12px}</style>");
@@ -79,7 +81,7 @@ const BRANDS = [...MAIN_BRANDS, ...Object.keys(brandCount).filter(b => !MAIN_BRA
 const taken = new Map(); // slug -> dim
 const dict = { brand: new Map(), sys: new Map(), type: new Map(), shop: new Map() };
 // Vaste adressen van de site zelf ("Goedkoopste ..."-pagina's, Black Friday): die mag een merk nooit innemen.
-const RESERVED = s => /^goedkoopste-/.test(s) || ["black-friday-koffie", "koffie-1-plus-1-gratis", "go", "over", "contact", "privacy", "hoe-verdienen-we-geld", DC_SLUG, "wat-kost-een-kopje-koffie"].includes(s);
+const RESERVED = s => /^goedkoopste-/.test(s) || ["black-friday-koffie", "koffie-1-plus-1-gratis", "go", "over", "contact", "privacy", "hoe-verdienen-we-geld", DC_SLUG, "wat-kost-een-kopje-koffie"].includes(s) || s === KM_SLUG;
 function reg(dim, values, slugFn = slug) {
   for (const v of values) {
     const s = slugFn(v);
@@ -593,7 +595,7 @@ function render(url, pg) {
     if (rm) { rmHtml = n ? rm.block : rm.block.replace('class="bfsec rmsec"', 'class="bfsec rmsec rmleeg"'); rmCss = rm.css; }
   } else
   if (BN.verrijken && !n && ["Bonen", "Gemalen koffie"].includes(p.type || pg.t || KNOWN_PAGES[url]?.t)) { const rm = rmBlackFriday(); if (rm) { rmHtml = rm.block.replace('class="bfsec rmsec"', 'class="bfsec rmsec rmleeg"'); rmCss = rm.css; } }
-  const bottom = altHtml + vergelijkHtml(p, vg) + feitenHtml(p) + rmHtml + ztBlocks(p, list) + relatedHtml(url, p) + `<section class="faq"><h2>Veelgestelde vragen</h2>${faq.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join("")}</section>`;
+  const bottom = kmBack(url, deals) + altHtml + vergelijkHtml(p, vg) + feitenHtml(p) + rmHtml + ztBlocks(p, list) + relatedHtml(url, p) + `<section class="faq"><h2>Veelgestelde vragen</h2>${faq.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join("")}</section>`;
   const preset = { brand: p.brand ? [p.brand] : [], sys: p.sys ? [p.sys] : [], type: p.type ? [p.type] : [], shop: p.shop ? [p.shop] : [] };
   const presetJs = `<script>window.PRESET=${js(preset)};window.PLABEL=${home ? "null" : js(Label)};window.STATIC=${n ? "true" : "false"};</script>`;
   const body = n ? listHtml(list) : `<div class="empty"><strong>Nu geen aanbiedingen</strong> voor ${esc(sl)}.<br>Zodra er weer een is, staat die hier. Hieronder vind je vergelijkbare aanbiedingen.</div>`;
@@ -759,7 +761,7 @@ if (hubSections.length) {
 }
 { const mk = writeMeerkoop(OUT, tpl, { deals, updated, dateNL, listHtml, nameOf, cheapPages, hubIndexable, HUB_URL });
   if (mk) { const mod = track(MK_URL, mk.list, null, mk.indexable); if (mk.indexable) sitemap.push(`  <url><loc>${SITE}${MK_URL}</loc><lastmod>${mod}</lastmod></url>`); } }
-{ const bfList = writeBlackFriday(OUT, tpl, { deals, updated, listHtml, eur, nameOf, mech, hubSections, cheapPages, HUB_URL, hubIndexable, pages, urlOf, labelOf, popular: ztPopular("/black-friday-koffie/"), rm: rmBlackFriday() });
+{ const bfList = writeBlackFriday(OUT, tpl, { deals, updated, listHtml, eur, nameOf, mech, hubSections, cheapPages, HUB_URL, hubIndexable, pages, urlOf, labelOf, popular: ztPopular("/black-friday-koffie/"), rm: rmBlackFriday(), km: kmBlackFriday() });
   if (bfList) sitemap.push(`  <url><loc>${SITE}${BF_URL}</loc><lastmod>${track(BF_URL, bfList, null, true)}</lastmod></url>`); }
 { const dp = decafPage(tpl, { deals, upcoming: raw.deals.filter(d => d.next && d.from > today), updated, dateNL, listHtml, nameOf, eur, esc, js, SITE, NU, popular: ztPopular(DC_URL), cheapLinks: cheapLinks({}) }); // cafeinevrij.json "pagina"
   if (dp) { fs.mkdirSync(path.join(OUT, DC_URL), { recursive: true }); fs.writeFileSync(path.join(OUT, DC_URL, "index.html"), dp.html);
@@ -769,10 +771,11 @@ if (hubSections.length) {
   if (rp) { const mod = track(RP_URL, rp.list, null, rp.indexable); if (rp.indexable) sitemap.push(`  <url><loc>${SITE}${RP_URL}</loc><lastmod>${mod}</lastmod></url>`); } }
 writeGoPages(OUT, tpl); // /go/-doorstuurpagina's (alleen als affiliate/go-links.json aan staat)
 for (const f of RM_FOTOS) { fs.mkdirSync(path.join(OUT, "rm-fotos"), { recursive: true }); fs.copyFileSync("." + f, path.join(OUT, f)); } // foto's Roastmarket (eigen kopie, cookievrij)
+sitemap.push(...writeKoffiemachines(OUT, tpl, { deals, pages, updated, dateNL, track })); // koffiemachines.json: /koffiemachines/ + soortpagina's (vóór de informatiepagina's, zodat 'Hoe verdienen we geld?' Coolblue noemt)
 sitemap.push(...writeInfoPages(OUT, tpl)); // informatiepagina's: vaste datum (privacy_datum), niet in het geheugen van de vaste adressen
 fs.writeFileSync(path.join(OUT, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemap.join("\n")}\n</urlset>\n`);
 // Eigen 404-pagina: wijst naar de dichtstbijzijnde bestaande pagina (bijv. /lavazza/koffiebonen/ -> /lavazza/)
-const known = [...pages.keys(), ...cheapPages.keys(), ...(hubSections.length ? [HUB_URL] : []), ...(BF_ON ? [BF_URL] : []), ...(G.meerkoop ? [MK_URL] : []), ...(INFO_ON ? INFO_URLS : []), ...(DC.pagina ? [DC_URL] : []), ...(RP_ON ? [RP_URL] : [])];
+const known = [...pages.keys(), ...cheapPages.keys(), ...(hubSections.length ? [HUB_URL] : []), ...(BF_ON ? [BF_URL] : []), ...(G.meerkoop ? [MK_URL] : []), ...(INFO_ON ? INFO_URLS : []), ...(DC.pagina ? [DC_URL] : []), ...(RP_ON ? [RP_URL] : []), ...KM_URLS];
 writeManifest(OUT); // gemak.json "beginscherm": manifest.webmanifest (naam, kleuren, pictogrammen)
 if (OW) { // ontwerp.json: 404 in de huisstijl (logo, voettekst, knoppen naar populaire pagina's)
   const { start, footer, theme } = partsOf(tpl);

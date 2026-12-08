@@ -1,7 +1,9 @@
 // Extra pagina's van Koffieboonus: Over ons, Contact, Privacy, "Hoe verdient Koffieboonus geld?" en de /go/-doorstuurpagina's.
 // Wordt gebruikt door build.mjs. Twee instellingen bepalen wat er gebeurt:
 //   site-gegevens.json  -> de vier informatiepagina's verschijnen pas als naam en e-mail zijn ingevuld (geen [PLAATSHOUDER] meer).
-//   affiliate/go-links.json -> "aan": false (standaard) betekent: geen /go/-pagina's, geen advertentielabels, niets verandert.
+//   affiliate/go-links.json -> "aan": false (standaard) betekent: geen /go/-pagina's, geen partnerlinks, niets verandert.
+// Partnerlinks (affiliatelinks): we krijgen alleen een commissie per verkoop, geen geld voor plaatsing. Daarom heet het op de site
+// 'partnerlinks' en niet 'advertentie' (besluit Maurits 16 nov 2026): één melding adNotice() boven elk blok, geen label per knop.
 // Staat alles uit, dan is de uitvoer van build.mjs precies gelijk aan die van vóór deze module.
 // Alleen voor testen en previews: KB_GEGEVENS=<pad> en KB_GO=<pad> gebruiken een ander instellingenbestand.
 import fs from "node:fs";
@@ -27,7 +29,7 @@ export const INFO_ON = filled(G.naam) && emailOk;
 const INFO = { naam: val(G.naam), email: emailOk ? G.email.trim() : "", plaats: val(G.plaats), kvk: val(G.kvk), over: val(G.over_mij), datum: /^\d{4}-\d{2}-\d{2}$/.test(G.privacy_datum || "") ? G.privacy_datum : "2026-10-23" };
 if (!INFO_ON) console.log("Informatiepagina's (over, contact, privacy, geld): uit, want naam en e-mail in site-gegevens.json zijn nog niet ingevuld.");
 
-// ---------- advertentielinks (/go/) ----------
+// ---------- partnerlinks (/go/) ----------
 const GOCFG = readJson(process.env.KB_GO || path.join("affiliate", "go-links.json"), { aan: false, links: [] });
 const NETWERKEN = GOCFG.netwerken || {};
 const GO_LINKS = new Map(); // id -> link
@@ -47,7 +49,7 @@ export const GO_ON = GOCFG.aan === true && INFO_ON;
 if (GOCFG.aan === true && !INFO_ON) console.warn("go-links.json staat aan, maar de informatiepagina's ontbreken (vul site-gegevens.json in). Advertentielinks blijven daarom UIT.");
 console.log(`Advertentielinks (/go/): ${GO_ON ? `aan, ${GO_LINKS.size} actieve link(s)` : "uit"}`);
 
-// Extra advertentielinks die een module zelf maakt (roastmarket.mjs: één link per getoonde zak uit de feed).
+// Extra partnerlinks die een module zelf maakt (roastmarket.mjs: één link per getoonde zak; koffiemachines.mjs: één link per gekozen machine uit de Coolblue-feed).
 // Zelfde controles als voor go-links.json. Staan de advertentielinks uit, dan gebeurt er niets.
 export function addGoLinks(list) {
   if (!GO_ON) return 0;
@@ -68,12 +70,16 @@ export const goHref = id => (GO_ON && GO_LINKS.has(id) ? `/go/${id}/` : null);
 export function adLink(id, text, { cls = "go" } = {}) {
   const h = goHref(id);
   if (!h) return "";
-  return `<a class="${esc(cls)}" href="${h}" target="_blank" rel="sponsored nofollow noopener">${esc(text)}</a><span class="adlabel">Advertentie</span>`;
+  return `<a class="${esc(cls)}" href="${h}" target="_blank" rel="sponsored nofollow noopener">${esc(text)}</a>`;
 }
-export const adNotice = () => GO_ON
-  ? `<p class="adnote"><strong>Advertentie:</strong> koop je via een link met het label ‘Advertentie’, dan krijgt Koffieboonus een kleine vergoeding van de webshop. Jij betaalt hetzelfde en de volgorde verandert er niet door. <a href="${GELD_URL}">Hoe verdienen we geld?</a></p>`
+// Eén melding boven elk blok met partnerlinks. knop = "een knop" of "de knop"; keuze = wat wij zelf bepalen (null = die zin weglaten).
+export const adNotice = ({ knop = "een knop", keuze = "wat we laten zien en in welke volgorde, bepalen wij zelf" } = {}) => GO_ON
+  ? `<p class="adnote"><span class="adtag">Partnerlinks</span> Koop je via ${esc(knop)} hieronder, dan krijgt Koffieboonus een kleine commissie van de winkel. Je betaalt niets extra. De winkel betaalt ons niet om hier te staan${keuze ? `; ${esc(keuze)}` : ""}. <a href="${GELD_URL}">Hoe verdienen we geld?</a></p>`
   : "";
-export const AD_CSS = ".adlabel{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:4px;font-size:12px;font-weight:600;background:var(--line);color:var(--ink);vertical-align:middle;white-space:nowrap}.adnote{font-size:13px;color:var(--mute);margin:8px 0 12px;max-width:70ch}.adnote a{color:inherit}";
+export const AD_CSS = ".adnote{font-size:15px;line-height:1.5;color:var(--ink);background:color-mix(in srgb,var(--orange) 9%,var(--card));border:1px solid color-mix(in srgb,var(--orange) 35%,var(--line));border-radius:10px;padding:10px 14px;margin:8px 0 14px;max-width:70ch}.adnote a{color:inherit;font-weight:600}.adtag{display:inline-block;margin-right:6px;padding:1px 8px;border-radius:999px;background:var(--brown);color:var(--brownink);font-size:12px;font-weight:700;letter-spacing:.02em;vertical-align:1px;white-space:nowrap}";
+// Extra alinea's voor de privacyverklaring vanuit een module (koffiemachines.mjs: foto's van Coolblue). Leeg = verklaring ongewijzigd.
+const PRIVACY_EXTRA = [];
+export const addPrivacyNote = html => { PRIVACY_EXTRA.push(html); };
 
 // ---------- pagina-adressen ----------
 const OVER_URL = "/over/", CONTACT_URL = "/contact/", PRIVACY_URL = "/privacy/", GELD_URL = "/hoe-verdienen-we-geld/";
@@ -152,19 +158,19 @@ function contactBody() {
 function geldBody() {
   const always = `<h2>Wat altijd zo blijft</h2><p>De supermarktaanbiedingen blijven gratis te bekijken. En geld bepaalt nooit de volgorde. Zo kiezen we die:</p>${ORDER}`;
   if (!GO_ON) return [
-    `<p>Op dit moment verdient Koffieboonus geen geld. Er staan geen advertenties en geen advertentielinks op de site.</p>`,
+    `<p>Op dit moment verdient Koffieboonus geen geld. Er staan geen advertenties en geen partnerlinks (affiliatelinks) op de site.</p>`,
     `<h2>De knoppen ‘Bekijk bij …’</h2><p>Dat zijn gewone links naar de winkel. Koffieboonus krijgt daar niets voor.</p>`,
-    `<h2>Als dat verandert</h2><p>Misschien gaat Koffieboonus later advertentielinks gebruiken, bijvoorbeeld naar webshops met koffiemachines. Dan leggen we dat eerst hier uit, en staat bij elke advertentielink het label ‘Advertentie’.</p>`,
+    `<h2>Als dat verandert</h2><p>Misschien gaat Koffieboonus later partnerlinks (affiliatelinks) gebruiken, bijvoorbeeld naar webshops met koffiemachines. Dan leggen we dat eerst hier uit, en staat boven elk blok met partnerlinks een duidelijke melding.</p>`,
     always,
   ].join("\n");
   const shops = activeShops().map(l => `<li>${esc(l.winkel)}${l.netwerk ? ` (via ${esc(l.netwerk)})` : ""}</li>`);
-  const daisy = usedNetworks().some(n => NETWERKEN[n]?.melding) ? `<p>Voor een deel van de advertentielinks gebruiken we de diensten van Daisycon, een netwerk voor advertentielinks.</p>` : "";
+  const daisy = usedNetworks().some(n => NETWERKEN[n]?.melding) ? `<p>Voor een deel van de partnerlinks gebruiken we de diensten van Daisycon, een netwerk voor partnerlinks.</p>` : "";
   return [
-    `<p>Koffieboonus is gratis. We verdienen geld met <strong>advertentielinks</strong> (ook wel affiliatelinks).</p>`,
-    `<h2>Hoe werkt een advertentielink?</h2><p>Bij sommige links naar webshops staat het label <span class="adlabel" style="margin-left:0">Advertentie</span>, bij de link zelf of boven het blok met de links. Klik je daarop en koop je iets, dan krijgt Koffieboonus een kleine vergoeding van die webshop. <strong>Jij betaalt hetzelfde.</strong></p><p>Je koopt bij de webshop, niet bij Koffieboonus. Vragen over een bestelling stel je dus aan de webshop.</p><p>Een link zonder het label ‘Advertentie’ is een gewone link. Daar krijgen we niets voor.</p>`,
+    `<p>Koffieboonus is gratis. We verdienen geld met <strong>partnerlinks</strong> (ook wel affiliatelinks): koop je via zo'n link iets, dan krijgen we een kleine commissie van de winkel.</p>`,
+    `<h2>Hoe werkt een partnerlink?</h2><p>Boven knoppen die een partnerlink zijn, staat een melding met het label <span class="adtag">Partnerlinks</span>. Klik je op zo'n knop en koop je iets, dan krijgt Koffieboonus een kleine commissie van de winkel. <strong>Je betaalt niets extra.</strong></p><p>We krijgen alleen geld als er iets gekocht wordt. Een winkel betaalt ons niet om op de site te staan, en kan ook niet betalen om bovenaan te komen.</p><p>Je koopt bij de winkel, niet bij Koffieboonus. Vragen over een bestelling stel je dus aan de winkel.</p><p>De knoppen ‘Bekijk bij …’ bij de koffieaanbiedingen van de supermarkten zijn gewone links. Daar krijgen we niets voor.</p>`,
     shops.length ? `<h2>Met wie werken we samen?</h2><ul>${shops.join("")}</ul>${daisy}` : daisy,
     always,
-    `<h2>Je privacy</h2><p>Koffieboonus plaatst zelf geen cookies, ook niet bij advertentielinks. Wat er gebeurt nadat je op een advertentielink klikt, lees je in de <a href="${PRIVACY_URL}">privacyverklaring</a>.</p>`,
+    `<h2>Je privacy</h2><p>Koffieboonus plaatst zelf geen cookies, ook niet bij partnerlinks. Wat er gebeurt nadat je op een partnerlink klikt, lees je in de <a href="${PRIVACY_URL}">privacyverklaring</a>.</p>`,
   ].filter(Boolean).join("\n");
 }
 
@@ -178,7 +184,8 @@ function privacyBody() {
     nieuwsbriefPrivacy(),
     `<h2>De aanbiedingen</h2><p>De aanbiedingen komen van <a href="https://www.prijsprofeet.nl">PrijsProfeet</a>. Wij halen ze één keer per nacht op en zetten ze op onze eigen site. Je browser maakt daarvoor geen contact met PrijsProfeet, en we geven geen gegevens over bezoekers aan PrijsProfeet.</p>`,
     `<h2>Links naar winkels</h2><p>Klik je op ‘Bekijk bij …’, dan ga je naar de website van de winkel. Daar gelden het privacy- en cookiebeleid van die winkel.</p>`,
-    GO_ON ? `<h2>Advertentielinks</h2><p>Sommige knoppen naar webshops zijn advertentielinks (affiliatelinks)${usedNetworks().length ? `, via ${usedNetworks().map(esc).join(" en ")}` : ""}. Je herkent ze aan het label ‘Advertentie’. Klik je daarop, dan gaat de link via zo'n netwerk naar de winkel. Het netwerk en de winkel registreren dan dat je via Koffieboonus komt, zodat de winkel ons een vergoeding kan betalen als je iets koopt. Dat doen zij op hun eigen website, soms met cookies; daarvoor gelden hun eigen privacy- en cookiebeleid. Koffieboonus plaatst zelf geen cookies en geeft geen gegevens over jou door. We tellen alleen hoe vaak er op een advertentielink is geklikt. Foto's van producten bij advertentielinks zetten we zelf op onze site, zodat je browser daarvoor geen contact maakt met de winkel.</p>` : "",
+    GO_ON ? `<h2>Partnerlinks</h2><p>Sommige knoppen naar webshops zijn partnerlinks (affiliatelinks)${usedNetworks().length ? `, via ${usedNetworks().map(esc).join(" en ")}` : ""}. Klik je daarop, dan gaat de link via zo'n partnernetwerk naar de winkel. Het netwerk en de winkel registreren dan dat je via Koffieboonus komt, zodat de winkel ons een commissie kan betalen als je iets koopt. Dat doen zij op hun eigen website, soms met cookies; daarvoor gelden hun eigen privacy- en cookiebeleid. Koffieboonus plaatst zelf geen cookies en geeft geen gegevens over jou door. We tellen alleen hoe vaak er op een partnerlink is geklikt. Foto's van producten bij partnerlinks zetten we zelf op onze site, zodat je browser daarvoor geen contact maakt met de winkel.</p>` : "",
+    ...PRIVACY_EXTRA,
     `<h2>Buiten Europa</h2><p>GitHub, Cloudflare en Anthropic zijn Amerikaanse bedrijven${NB_ON ? " (Laposta niet: die zit in Nederland)" : ""} en kunnen gegevens buiten de Europese Unie verwerken. In hun eigen privacyverklaringen staat hoe zij die gegevens beschermen.</p>`,
     `<h2>Je rechten</h2><p>Je mag vragen welke gegevens we van je hebben, en vragen om ze te verbeteren, te verwijderen of over te dragen. Je mag ook bezwaar maken tegen het gebruik ervan. Mail daarvoor naar ${mail()}. Ben je het niet eens met hoe we met je gegevens omgaan, dan kun je een klacht indienen bij de <a href="https://www.autoriteitpersoonsgegevens.nl">Autoriteit Persoonsgegevens</a>.</p>`,
     `<p class="meta">Laatst bijgewerkt: ${dateNL(INFO.datum)}.</p>`,
@@ -218,7 +225,7 @@ export function writeGoPages(out, tpl) {
     const dir = path.join(out, "go", id);
     fs.mkdirSync(dir, { recursive: true });
     const js = JSON.stringify(l.url).replace(/</g, "\\u003c");
-    const html = `<!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Doorsturen naar ${esc(l.winkel)} | Koffieboonus</title><meta http-equiv="refresh" content="3;url=${esc(l.url)}"><style>body{font:16px/1.5 system-ui,sans-serif;background:#FFF9E9;color:#2B1B0E;max-width:560px;margin:15vh auto;padding:0 16px}a{color:#4E341B;font-weight:600}.m{color:#6E5F53;font-size:14px}@media (prefers-color-scheme:dark){body{background:#16110C;color:#F5ECDD}a{color:#F5A25C}.m{color:#B3A395}}</style>${beacon}</head><body><p>Je gaat naar <strong>${esc(l.winkel)}</strong>…</p><p class="m">Dit is een advertentielink. Koop je iets, dan krijgt Koffieboonus een kleine vergoeding. Jij betaalt hetzelfde.</p><p><a href="${esc(l.url)}" rel="sponsored nofollow">Ga verder naar ${esc(l.winkel)} ›</a></p><script>(function(){var T=${js},TOK=${JSON.stringify(tok)},TH=${JSON.stringify(thuisUrl)},d=0;function go(){if(d)return;d=1;location.replace(T)}
+    const html = `<!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Doorsturen naar ${esc(l.winkel)} | Koffieboonus</title><meta http-equiv="refresh" content="3;url=${esc(l.url)}"><style>body{font:16px/1.5 system-ui,sans-serif;background:#FFF9E9;color:#2B1B0E;max-width:560px;margin:15vh auto;padding:0 16px}a{color:#4E341B;font-weight:600}.m{color:#6E5F53;font-size:14px}@media (prefers-color-scheme:dark){body{background:#16110C;color:#F5ECDD}a{color:#F5A25C}.m{color:#B3A395}}</style>${beacon}</head><body><p>Je gaat naar <strong>${esc(l.winkel)}</strong>…</p><p class="m">Dit is een partnerlink. Koop je iets, dan krijgt Koffieboonus een kleine commissie van de winkel. Je betaalt niets extra.</p><p><a href="${esc(l.url)}" rel="sponsored nofollow">Ga verder naar ${esc(l.winkel)} ›</a></p><script>(function(){var T=${js},TOK=${JSON.stringify(tok)},TH=${JSON.stringify(thuisUrl)},d=0;function go(){if(d)return;d=1;location.replace(T)}
 function tel(){if(!TOK)return go();var s=document.createElement("script");s.defer=true;s.src="https://static.cloudflareinsights.com/beacon.min.js";s.setAttribute("data-cf-beacon",TOK);s.onload=function(){setTimeout(go,400)};s.onerror=go;document.head.appendChild(s);setTimeout(go,1500)}
 var k="kb-thuis",v=null;try{v=sessionStorage.getItem(k)}catch(e){}if(v==="1")return go();if(v==="0"||!TH)return tel();
 var klaar=0,t=setTimeout(function(){if(!klaar){klaar=1;tel()}},800);
