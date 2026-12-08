@@ -352,7 +352,10 @@ function page(tpl, { url, title, desc, trail, body, ld, script = "", noindex = f
   ].join("\n");
   const top = start.replace("{{HEAD}}", () => head).replace(nav("koffie"), () => nav("machines")).replace("</style>", () => PAGE_CSS + "</style>");
   const crumbs = `<nav class="crumbs" aria-label="Kruimelpad">${trail.map((t, i) => i < trail.length - 1 ? `<a href="${t.url}">${esc(t.name)}</a>` : `<span aria-current="page">${esc(t.name)}</span>`).join(" › ")}</nav>`;
-  return `${top}<main><div class="wrap km">\n${crumbs}${body}\n</div></main>\n${footer}\n<script>\n${theme}\n${script}</script>\n</body>\n</html>\n`;
+  // 8 dec (vraag Maurits): op machinepagina's komen de machineprijzen van de winkel, niet van PrijsProfeet. PrijsProfeet levert alleen de koffieaanbiedingen
+  // waarmee we de prijs per kopje rekenen. De bronregel onderaan zegt dat nu precies, zonder extra uitleg.
+  const voet = footer.replace(/<span id="attr"[^>]*>[\s\S]*?<\/span>(?=<\/div><\/footer>)/, `<span id="attr"> · Machineprijzen: ${esc(WINKEL)} · prijs per kopje met koffieaanbiedingen via <a href="https://www.prijsprofeet.nl">PrijsProfeet</a></span>`);
+  return `${top}<main><div class="wrap km">\n${crumbs}${body}\n</div></main>\n${voet}\n<script>\n${theme}\n${script}</script>\n</body>\n</html>\n`;
 }
 
 function stats(deals) {
