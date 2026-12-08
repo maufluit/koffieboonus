@@ -67,3 +67,21 @@ export function nieuwsbriefInject(tpl, deals) {
 export function nieuwsbriefPrivacy() {
   return NB_ON ? `<h2>Als je je aanmeldt voor de zondagmail</h2><p>Meld je je aan, dan bewaren we je e-mailadres om je elke zondag de koffieaanbiedingen te sturen (grondslag: toestemming). Kies je ook een supermarkt of soort koffie, dan bewaren we die erbij om de mail beter te laten passen. Dat alles staat bij onze nieuwsbriefdienst Laposta in Nederland; ons eigen tellertje bij Cloudflare geeft je aanmelding alleen door en bewaart je e-mailadres niet. Laposta krijgt ook het IP-adres van het moment van aanmelden, als bewijs dat jij je hebt aangemeld. Afmelden kan altijd met één klik onderaan elke mail; dan halen we je gegevens weg. We tellen of je de mail opent en op een link klikt, alleen om de mail beter te maken.</p>` : "";
 }
+
+// 8 dec (plan koffiemachines, akkoord Maurits): blok op de machinepagina's. Wie een machine kiest, koopt daarna elke week koffie:
+// zo wordt een eenmalige koper een vaste lezer. word = "cups", "pads", "bonen" of "gemalen koffie" (van de soort machine).
+export function nieuwsbriefMachine(word) {
+  if (!NB_ON) return "";
+  const w = esc(word || "koffie");
+  return CSS + `<section class="nb" id="nb" aria-labelledby="nb-h">
+<h2 id="nb-h">Machine gekozen? Elke zondag de aanbiedingen voor je ${w}</h2>
+<p>Eén mail per week met de beste koffieaanbiedingen van alle supermarkten. Zo houd je elk kopje goedkoop. Gratis.</p>
+<form method="post" action="${esc(N.url)}">
+<label class="nb-hp" aria-hidden="true">Laat dit leeg <input type="text" name="website" tabindex="-1" autocomplete="off"></label>
+<input type="hidden" name="p" value=""><input type="hidden" name="w" value="">
+<input type="email" name="email" required autocomplete="email" placeholder="jouw@e-mailadres.nl" aria-label="Je e-mailadres">
+<button type="submit">Stuur me de zondagmail</button>
+</form>
+<small>Afmelden met één klik, onderaan elke mail. We gebruiken je adres alleen hiervoor. <a href="/privacy/">Privacy</a></small>
+</section><script>document.addEventListener("DOMContentLoaded",function(){var f=document.querySelector("#nb form");if(f)f.elements.p.value=location.pathname})</script>`;
+}
