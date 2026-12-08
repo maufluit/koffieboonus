@@ -78,6 +78,19 @@ const SOORT = {
       ["Geen espresso", "Een padmachine zet geen echte espresso. Wil je dat wel, kijk dan naar een volautomaat of Nespresso."],
     ],
   },
+  pistonmachine: {
+    label: "Pistonmachine", kort: "pistonmachine", machine: "een pistonmachine", chart: "Pistonmachine", een: "een pistonmachine (espresso)", term: "Pistonmachine (espressomachine) aanbieding", mv: ["pistonmachine", "pistonmachines"],
+    f: { type: "Bonen" }, unit: "kilo", page: "/koffiebonen/", word: "bonen", fit: ["espresso", "melk"],
+    uitleg: "Een pistonmachine is een espressomachine zoals in de koffiebar: je doet gemalen koffie in de zeefhouder, drukt die aan en zet zelf je espresso. Melk schuim je op met het stoompijpje. Meer werk dan een volautomaat, maar je bepaalt alles zelf.",
+    voorwie: "Voor wie het zetten zelf leuk vindt en espresso of cappuccino wil zoals in de koffiebar.",
+    tips: [
+      ["Met of zonder molen?", "Espresso is het lekkerst met vers gemalen bonen. Heeft de machine geen molen, dan koop je gemalen espressokoffie of een losse molen. Reken die molen mee in je budget."],
+      ["Het kost oefening", "Maling, hoeveelheid en aandrukken bepalen samen de smaak. De eerste weken ben je aan het proberen. Vind je dat niets, kijk dan naar een volautomaat."],
+      ["Melk opschuimen", "Met het stoompijpje maak je zelf melkschuim voor cappuccino of latte. Dat vraagt wat handigheid; sommige machines doen het automatisch."],
+      ["Reken met de prijs per kopje", "Met bonen in de aanbieding kost een espresso maar een paar cent. Per kopje is dat veel goedkoper dan cups."],
+      ["Schoonmaken", "Na elk kopje spoel je de zeefhouder om en blaas je het stoompijpje door. Ook een pistonmachine moet je af en toe ontkalken."],
+    ],
+  },
   filterkoffie: {
     label: "Filterkoffie", kort: "filterkoffie", machine: "een filterkoffiezetapparaat", chart: "Filterkoffie", een: "een filterkoffiezetapparaat", term: "Koffiezetapparaat aanbieding", mv: ["filterkoffiezetapparaat", "filterkoffiezetapparaten"],
     f: { type: "Gemalen koffie" }, unit: "kilo", page: "/gemalen-koffie/", word: "gemalen koffie", fit: ["zwart"],
@@ -130,6 +143,7 @@ function cheapest(k, deals) {
   return { d: lo, cpk: s.unit === "kilo" ? lo.pp * GRAM / 1000 : lo.pp };
 }
 const isMelk = p => /melk|latte|cappuccino|milk|lattego|opschuim/i.test(p.name + " " + (p.desc || ""));
+const isMolen = p => /(?:ingebouwde|geïntegreerde|conische|eigen) (?:bonen)?molen|bonenmolen|maalt (?:de |je )?(?:verse )?bonen|barista (?:express|pro|touch)|la specialista|oracle/i.test(p.name + " " + (p.desc || ""));
 const isCompact = p => /compact|mini\b|slim|smal|klein|stil/i.test(p.name + " " + (p.desc || ""));
 const num = s => parseFloat(String(s).replace(",", "."));
 
@@ -141,6 +155,12 @@ function kenmerken(p, k) {
   if (k === "volautomaat" || k === "nespresso") {
     if (isMelk(p)) add(k === "nespresso" ? "Met melkopschuimer voor cappuccino" : "Maakt zelf melkschuim: cappuccino met één knop");
     if ((m = t.match(/(\d{1,2})\s*(?:verschillende\s+)?(?:dranken|koffiespecialiteiten|recepten|koffievariaties|koffiesoorten)/i)) && +m[1] >= 2 && +m[1] <= 40) add(`${m[1]} soorten koffie met één knop`);
+  }
+  if (k === "pistonmachine") {
+    if (isMolen(p)) add("Ingebouwde molen: maalt verse bonen");
+    if (/stoompijp|stoomlans|melkopschuim/i.test(t)) add("Stoompijpje om zelf melk op te schuimen");
+    if (/dual boiler|twee boilers|2 boilers/i.test(t)) add("Twee boilers: tegelijk zetten en opschuimen");
+    if ((m = t.match(/(?:binnen|in) (\d{1,2}) seconden (?:op temperatuur|opgewarmd|warm|klaar)/i)) && +m[1] <= 60) add(`In ${m[1]} seconden warm`);
   }
   if ((m = t.match(/bonen(?:reservoir|bak|container|houder)[^.\d]{0,30}(\d{2,4})\s*(?:g\b|gram)/i)) && +m[1] >= 100 && +m[1] <= 700) add(`Bonenbak van ${m[1]} gram`);
   if ((m = t.match(/water(?:reservoir|tank|bak)[^.\d]{0,30}(\d(?:[.,]\d{1,2})?)\s*(?:l\b|liter)/i)) && num(m[1]) >= 0.3 && num(m[1]) <= 4) add(`Waterreservoir van ${String(num(m[1])).replace(".", ",")} liter`);
@@ -176,10 +196,10 @@ function choose(k) {
   if (!cheap) { const p = free(list).sort((a, b) => a.price - b.price)[0]; cheap = p && !(top && top.p.price <= p.price) ? { p } : null; }
   if (cheap && !used.has(cheap.p.id)) { used.add(cheap.p.id); out.push({ slot: "goedkoopst", badge: "Goedkoopst", ...cheap }); }
   // 3. Voor melkdrinkers / Stil en compact
-  const kind = s.derde === "melk" ? "melk" : s.derde === "compact" ? "compact" : "";
+  const kind = ["melk", "compact", "molen"].includes(s.derde) ? s.derde : "";
   let third = kind ? pinOf("derde") : null;
-  if (kind && !third) { const p = best(free(list.filter(kind === "melk" ? isMelk : isCompact))); third = p ? { p } : null; }
-  if (third && !used.has(third.p.id)) { used.add(third.p.id); out.push({ slot: "derde", badge: kind === "melk" ? "Voor melkdrinkers" : "Stil en compact", ...third }); }
+  if (kind && !third) { const p = best(free(list.filter(kind === "melk" ? isMelk : kind === "molen" ? isMolen : isCompact))); third = p ? { p } : null; }
+  if (third && !used.has(third.p.id)) { used.add(third.p.id); out.push({ slot: "derde", badge: kind === "melk" ? "Voor melkdrinkers" : kind === "molen" ? "Met ingebouwde molen" : "Stil en compact", ...third }); }
   return { picks: out, topIsCheapest: !!top && top.p.price <= minP };
 }
 
@@ -250,15 +270,10 @@ export function kmBack(url, deals) {
 // ---------- keuzes en partnerlinks (bij het laden, zodat ook de Black Friday-pagina ze kan gebruiken) ----------
 // Elke getoonde machine krijgt een eigen /go/coolblue-<naam>/ (alleen als de partnerlinks aan staan, anders geen knop).
 const GO_IDS = new Map(), GO_TAKEN = new Set();
-function goOf(p) {
-  if (GO_IDS.has(p.id)) return GO_IDS.get(p.id);
-  let id = ("coolblue-" + slug(p.name)).slice(0, 60).replace(/-+$/, ""), n = 2;
-  while (GO_TAKEN.has(id)) id = id.replace(/-\d+$/, "") + "-" + n++;
-  GO_TAKEN.add(id);
-  const ok = GO_ON && addGoLinks([{ id, url: p.link, winkel: WINKEL, netwerk: NETWERK, actief: true }]) === 1;
-  GO_IDS.set(p.id, ok && goHref(id) ? id : null);
-  return GO_IDS.get(p.id);
-}
+// Knoppen gaan rechtstreeks naar de Awin-link van de machine (besluit 19 nov: geen tussenscherm). De eigen anonieme teller telt de klik
+// via data-w ("Coolblue: <machine>"), net als bij Roastmarket; die klikken tellen apart op het dashboard, niet bij de supermarktklikken.
+function goOf(p) { return GO_ON && /^https:\/\//.test(p.link || "") ? "m-" + slug(p.name) : null; }
+const kmLink = p => goOf(p) ? `<a class="kmbtn" href="${esc(p.link)}" target="_blank" rel="sponsored nofollow noopener" data-w="${esc(`${WINKEL}: ${p.name}`)}">${esc(`Bekijk bij ${WINKEL}`)}</a>` : "";
 const PICKS = new Map();
 if (KM_ON) for (const k of ACTIVE) { const ch = choose(k); ch.picks.forEach(pk => { pk.go = goOf(pk.p); }); PICKS.set(k, ch); }
 
@@ -275,7 +290,7 @@ function groups(obj, kind) {
     let rx; try { rx = new RegExp(g.herkennen, "i"); } catch { console.warn(`koffiemachines.json: ${kind} ${sl}: 'herkennen' is geen geldige zoekregel`); return []; }
     const seen = new Set();
     const list = ACTIVE.flatMap(k => BY[k]).filter(p => rx.test(p.name) && (!g.soort || SOORT_OF.get(p.id) === g.soort) && !seen.has(p.id) && seen.add(p.id));
-    if (list.length < MIN_N) { console.log(`Koffiemachines: ${kind} ${g.naam}: ${list.length} machine(s), te weinig voor een pagina`); return []; }
+    if (list.length < (Number(g.min) > 0 ? Number(g.min) : MIN_N)) { console.log(`Koffiemachines: ${kind} ${g.naam}: ${list.length} machine(s), te weinig voor een pagina`); return []; }
     return [{ sl, kind, g, list: list.sort((a, b) => a.price - b.price), url: `${KM_URL}${sl}/` }];
   });
 }
@@ -298,7 +313,7 @@ export function kmBlackFriday() {
   const intro = `<p>Welke machine past bij jou, en wat kost een kopje met de koffie van deze week? Dat zie je bij <a href="${KM_URL}">Koffiemachines kiezen en vergelijken</a>. En deze tips:</p>`;
   if (CFG.black_friday_blok !== true || !BF_PICKS.length) return { intro, block: "" }; // besluit 16 nov (optie A): standaard geen Coolblue-blok op de Black Friday-pagina
   const nBtn = BF_PICKS.filter(x => x.go).length;
-  const li = BF_PICKS.map(x => `<li>${x.p.img ? `<img src="${esc(x.p.img)}" alt="" width="64" height="72" loading="lazy" referrerpolicy="no-referrer" decoding="async">` : ICON}<div><strong>${esc(x.p.name)}</strong><span class="nw"><s>${eurP(x.p.rrp)}</s><b>${eurP(x.p.price)}</b></span><span class="kmsale">In de aanbieding</span><br><a href="${urlOf(x.k)}" style="color:var(--ink);font-size:14px">${esc(SOORT[x.k].label)}: ${(PICKS.get(x.k)?.picks.length || 0) > 1 ? `onze ${PICKS.get(x.k).picks.length} keuzes` : "onze keuze"} ›</a></div>${x.go ? adLink(x.go, `Bekijk bij ${WINKEL}`, { cls: "kmbtn" }) : ""}</li>`).join("");
+  const li = BF_PICKS.map(x => `<li>${x.p.img ? `<img src="${esc(x.p.img)}" alt="" width="64" height="72" loading="lazy" referrerpolicy="no-referrer" decoding="async">` : ICON}<div><strong>${esc(x.p.name)}</strong><span class="nw"><s>${eurP(x.p.rrp)}</s><b>${eurP(x.p.price)}</b></span><span class="kmsale">In de aanbieding</span><br><a href="${urlOf(x.k)}" style="color:var(--ink);font-size:14px">${esc(SOORT[x.k].label)}: ${(PICKS.get(x.k)?.picks.length || 0) > 1 ? `onze ${PICKS.get(x.k).picks.length} keuzes` : "onze keuze"} ›</a></div>${kmLink(x.p)}</li>`).join("");
   const block = `<section class="bfsec"><h2>Koffiemachines in de aanbieding bij ${esc(WINKEL)}</h2>${nBtn ? adNotice({ knop: nBtn === 1 ? "de knop" : "een knop", keuze: "welke machines we hier laten zien, bepalen wij zelf: per soort de grootste prijsverlaging" }) : ""}<ul class="kmbf">${li}</ul><p class="meta">${esc(WINKEL)} noemt de doorgestreepte prijs de normale prijs. Of dat ook de laagste prijs van de afgelopen 30 dagen is, weten we niet. Vergelijk daarom altijd even.</p></section>`;
   return { intro, block };
 }
@@ -392,8 +407,8 @@ function card(x, st, pick, i) {
   const img = p.img ? `<img src="${esc(p.img)}" alt="" width="84" height="96" loading="lazy" referrerpolicy="no-referrer" decoding="async">` : ICON;
   const price = p.rrp ? `<s>${eurP(p.rrp)}</s>${eurP(p.price)}<span class="kmsale">In de aanbieding</span>` : eurP(p.price);
   const cpk = x.c ? `<p class="kmcpk"><span class="nw">±${eur(x.c.cpk)}</span> per kopje met ${esc(x.s.word)} in de aanbieding</p>` : "";
-  const btn = goId ? adLink(goId, `Bekijk bij ${WINKEL}`, { cls: "kmbtn" }) : "";
-  return `<article class="kmc${i === 0 && slot === "onze_keuze" ? " top" : ""}" id="${esc(goId || "m-" + slug(p.name))}"><div class="kmb">${slot === "onze_keuze" ? "★ " : ""}${esc(badge)}</div><div class="kmimg">${img}</div><div><h3>${esc(p.name)}</h3><p class="kmp">${price}</p>${feats.length ? `<ul>${feats.map(f => `<li>${esc(f)}</li>`).join("")}</ul>` : ""}${cpk}</div>${nadeel ? `<p class="kmcon">Nadeel: ${esc(nadeel.replace(/^nadeel:\s*/i, "").replace(/^./, c => c.toLowerCase()))}</p>` : ""}${btn ? `<div class="kmgo">${btn}</div>` : ""}</article>`;
+  const btn = kmLink(p);
+  return `<article class="kmc${i === 0 && slot === "onze_keuze" ? " top" : ""}" id="${esc("m-" + slug(p.name))}"><div class="kmb">${slot === "onze_keuze" ? "★ " : ""}${esc(badge)}</div><div class="kmimg">${img}</div><div><h3>${esc(p.name)}</h3><p class="kmp">${price}</p>${feats.length ? `<ul>${feats.map(f => `<li>${esc(f)}</li>`).join("")}</ul>` : ""}${cpk}</div>${nadeel ? `<p class="kmcon">Nadeel: ${esc(nadeel.replace(/^nadeel:\s*/i, "").replace(/^./, c => c.toLowerCase()))}</p>` : ""}${btn ? `<div class="kmgo">${btn}</div>` : ""}</article>`;
 }
 
 function soortPage(tpl, x, st, picks, h) {
@@ -413,7 +428,7 @@ function soortPage(tpl, x, st, picks, h) {
     howWe(),
     `<section class="more"><h2>Andere soorten machines</h2>${GROUPS.length ? `<div class="grp"><h3>Per soort</h3><ul class="links">${others}<li><a href="${KM_URL}">Welke machine past bij jou?</a></li></ul></div>${groupLinks(k)}` : `<ul class="links">${others}<li><a href="${KM_URL}">Welke machine past bij jou?</a></li></ul>`}</section>`,
   ].join("\n");
-  const ld = [{ "@context": "https://schema.org", "@type": "ItemList", name: `${s.term}: onze keuzes`, itemListElement: picks.picks.map((pk, i) => ({ "@type": "ListItem", position: i + 1, item: { "@type": "Product", name: pk.p.name, ...(pk.p.img && /^https:/.test(pk.p.img) ? { image: pk.p.img } : {}), ...(pk.p.brand ? { brand: { "@type": "Brand", name: pk.p.brand } } : {}), offers: { "@type": "Offer", price: pk.p.price.toFixed(2), priceCurrency: "EUR", availability: "https://schema.org/InStock", url: SITE + url + "#" + (pk.go || "m-" + slug(pk.p.name)), seller: { "@type": "Organization", name: WINKEL } } } })) }];
+  const ld = [{ "@context": "https://schema.org", "@type": "ItemList", name: `${s.term}: onze keuzes`, itemListElement: picks.picks.map((pk, i) => ({ "@type": "ListItem", position: i + 1, item: { "@type": "Product", name: pk.p.name, ...(pk.p.img && /^https:/.test(pk.p.img) ? { image: pk.p.img } : {}), ...(pk.p.brand ? { brand: { "@type": "Brand", name: pk.p.brand } } : {}), offers: { "@type": "Offer", price: pk.p.price.toFixed(2), priceCurrency: "EUR", availability: "https://schema.org/InStock", url: SITE + url + "#m-" + slug(pk.p.name), seller: { "@type": "Organization", name: WINKEL } } } })) }];
   const lo = Math.min(...x.list.map(p => p.price));
   return page(tpl, {
     url, title: picks.picks.length > 1 ? `${s.term}: onze ${picks.picks.length} keuzes | Koffieboonus` : `${s.term}: onze keuze | Koffieboonus`,
@@ -453,12 +468,12 @@ function groupPage(tpl, G, st, h) {
     put(list[0], "Goedkoopste uitvoering");
     if (sale[0]) put(sale[0], "Grootste korting");
     const melk = list.find(p => isMelk(p) && !used.has(p.id));
-    if (melk && list.some(p => !isMelk(p))) put(melk, "Met melkopschuimer");
+    if (melk && G.g.soort === "nespresso" && list.some(p => !isMelk(p))) put(melk, "Met melkopschuimer");
     for (const p of list) put(p, "Ook te koop");
   }
   top.forEach(t => { t.go = goOf(t.p); });
   const cards = top.map((t, i) => card(stOf(SOORT_OF.get(t.p.id)), st, t, i)).join("");
-  const row = p => { const k = SOORT_OF.get(p.id), go = goOf(p), kp = korting(p); return `<li><span class="kmn">${esc(p.name)}<small>${esc(SOORT[k].label)}${kp ? ` · <span class="kmsale" style="margin-left:0">${kp}% korting</span>` : ""}</small></span><span class="kmpr">${kp ? `<s>${eurP(p.rrp)}</s>` : ""}<b>${eurP(p.price)}</b></span>${go ? adLink(go, `Bekijk bij ${WINKEL}`, { cls: "kmbtn" }) : ""}</li>`; };
+  const row = p => { const k = SOORT_OF.get(p.id), go = goOf(p), kp = korting(p); return `<li><span class="kmn">${esc(p.name)}<small>${esc(SOORT[k].label)}${kp ? ` · <span class="kmsale" style="margin-left:0">${kp}% korting</span>` : ""}</small></span><span class="kmpr">${kp ? `<s>${eurP(p.rrp)}</s>` : ""}<b>${eurP(p.price)}</b></span>${kmLink(p)}</li>`; };
   const all = `<details class="kmall"${list.length <= 6 ? " open" : ""}><summary>${merk ? `Alle ${list.length} ${esc(naam)}-koffiemachines` : `Alle ${list.length} uitvoeringen van de ${esc(naam)}`}${sale.length ? ": eerst met korting" : ", op prijs"}</summary><ul class="kmrows">${[...sale, ...list.filter(p => !korting(p))].map(row).join("")}</ul></details>`;
   const nGo = top.filter(t => t.go).length + list.filter(p => goOf(p)).length;
   const k0 = merk ? null : G.g.soort, x0 = k0 ? stOf(k0) : null;
@@ -466,7 +481,7 @@ function groupPage(tpl, G, st, h) {
   const saleTxt = sale.length ? `Nu ${sale.length === list.length ? "allemaal" : sale.length} in de aanbieding, tot ${korting(sale[0])}% korting.` : `Nu is er geen in de aanbieding; we laten ze wel allemaal zien, op prijs.`;
   const lead = merk
     ? `${esc(naam)} heeft bij ${esc(WINKEL)} nu ${list.length} koffiemachines: ${esc(telSoort(list))}. Van ${eurP(min)} tot ${eurP(max)}. ${esc(saleTxt)}`
-    : `De ${esc(naam)} is er bij ${esc(WINKEL)} in ${list.length} uitvoeringen, van ${eurP(min)} tot ${eurP(max)}. ${esc(saleTxt)}${list.some(isMelk) && list.some(p => !isMelk(p)) ? ` ${list.filter(isMelk).length} ${list.filter(isMelk).length === 1 ? "uitvoering heeft" : "uitvoeringen hebben"} een melkopschuimer erbij.` : ""}`;
+    : `De ${esc(naam)} is er bij ${esc(WINKEL)} in ${list.length} uitvoeringen, van ${eurP(min)} tot ${eurP(max)}. ${esc(saleTxt)}${G.g.soort === "nespresso" && list.some(isMelk) && list.some(p => !isMelk(p)) ? ` ${list.filter(isMelk).length} ${list.filter(isMelk).length === 1 ? "uitvoering heeft" : "uitvoeringen hebben"} een melkopschuimer erbij.` : ""}`;
   const pg = x0 ? pages.get(x0.s.page) : null, nC = pg && pg.indexable ? pg.list.length : 0;
   const kost = x0 && x0.c ? `<p>${esc(x0.s.uitleg)} Met de ${esc(x0.s.word)} van deze week kost een kopje <span class="nw">±${eur(x0.c.cpk)}</span>. <a href="${urlOf(k0)}">Vergelijk met andere ${esc(x0.s.mv[1])} ›</a></p>` : "";
   const coffee = nC ? `<a class="kmcoffee" href="${x0.s.page}">${esc(x0.s.word.charAt(0).toUpperCase() + x0.s.word.slice(1))} voor deze machine in de aanbieding: ${nC} deze week →</a>` : "";
@@ -483,7 +498,7 @@ function groupPage(tpl, G, st, h) {
   const trail = [{ name: "Koffieboonus", url: "/" }, { name: "Koffiemachines", url: KM_URL }, ...(k0 ? [{ name: SOORT[k0].label, url: urlOf(k0) }] : []), { name: naam, url: G.url }];
   return page(tpl, {
     url: G.url,
-    title: `${term}: ${sale.length ? `${sale.length} met korting` : `vanaf ${eurP(min)}`} | Koffieboonus`,
+    title: `${term}${merk ? "" : " en prijs"}: ${sale.length ? `${sale.length} met korting` : `vanaf ${eurP(min)}`} | Koffieboonus`,
     desc: `${merk ? `Alle ${list.length} ${naam}-koffiemachines` : `Alle ${list.length} uitvoeringen van de ${naam}`} bij ${WINKEL} op prijs, vanaf ${eurP(min)}.${sale.length ? ` Nu ${sale.length} in de aanbieding, tot ${korting(sale[0])}% korting.` : ""} Met wat een kopje kost met de koffie van deze week.`,
     trail, body, ld,
   });
