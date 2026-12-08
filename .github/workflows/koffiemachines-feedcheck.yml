@@ -1,7 +1,7 @@
-name: Koffiemachines preview
-# Alleen met de hand starten. Bouwt de site met de sectie Koffiemachines AAN en de echte Coolblue-feed van vandaag,
-# maar zet NIETS live: de gebouwde pagina's gaan als tijdelijk bestand (1 dag bewaard) naar deze run, voor het voorbeeld aan Maurits.
-# De feed zelf (coolblue.json) en de aanbiedingen (deals.json) worden niet bewaard. In het log alleen aantallen en product-id's.
+name: Koffiemachines feedcheck
+# Alleen met de hand starten. Haalt de Coolblue-feed op (1 verzoek) en meldt in het log alleen of de vastgezette machines
+# (koffiemachines.json) er nog in staan, plus aantallen. Bewaart niets en zet niets live. Het voorbeeld met pagina's maakt de
+# proefbouw in het privé-archief (maufluit/projecten), niet deze openbare repo.
 on:
   workflow_dispatch:
     inputs:
@@ -35,20 +35,3 @@ jobs:
             const ids=new Set(lijst.map(p=>String(p.id)));
             for(const [soort,k] of Object.entries(cfg.keuzes||{}))for(const [rol,v] of Object.entries(k||{}))if(v&&v.id)console.log(soort,rol,v.id,ids.has(String(v.id))?"in feed":"NIET IN FEED");
             console.log("Producten in coolblue.json:",lijst.length);'
-      - name: Bouwen met koffiemachines aan
-        run: |
-          node -e 'const fs=require("fs");const c=JSON.parse(fs.readFileSync("koffiemachines.json","utf8"));c.aan=true;fs.writeFileSync("koffiemachines.json",JSON.stringify(c,null,2))'
-          mkdir _site && cp *.svg *.png robots.txt _site/ 2>/dev/null || true
-          node build.mjs _site
-      - name: Pagina's verzamelen (zonder deals.json en feed)
-        run: |
-          mkdir uit
-          for p in koffiemachines koffiebonen nespresso senseo dolce-gusto black-friday-koffie hoe-verdienen-we-geld privacy; do [ -d "_site/$p" ] && mkdir -p "uit/$p" && cp "_site/$p/index.html" "uit/$p/"; done
-          [ -d _site/koffiemachines ] && cp -r _site/koffiemachines uit/ || echo "::warning::Geen /koffiemachines/ gebouwd"
-          cp _site/index.html uit/ && cp _site/*.svg _site/*.png uit/ 2>/dev/null || true
-          find uit -name index.html | sort
-      - uses: actions/upload-artifact@v4
-        with:
-          name: koffiemachines-preview
-          path: uit
-          retention-days: 1

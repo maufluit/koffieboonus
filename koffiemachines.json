@@ -83,14 +83,14 @@
   },
   "keuzes": {
     "volautomaat": {
-      "onze_keuze": {"id": "38876975894", "kenmerken": ["Cappuccino met één druk op de knop", "Melksysteem van 2 losse onderdelen: afspoelen onder de kraan", "Stiller dan veel andere volautomaten"], "nadeel": "Weinig keuze: espresso, koffie, cappuccino en heet water."},
+      "onze_keuze": {"id": "38876975894", "kenmerken": ["Cappuccino met één druk op de knop", "Melksysteem van 2 losse onderdelen: afspoelen onder de kraan", "Ook heet water voor thee"], "nadeel": "Weinig keuze: espresso, koffie, cappuccino en heet water."},
       "goedkoopst": {"id": "38707377503", "kenmerken": ["Zet 2 kopjes tegelijk", "Vakje voor gemalen koffie, bijvoorbeeld cafeïnevrij", "Heet water voor thee"], "nadeel": "Geen melksysteem: melk schuim je zelf op met het stoompijpje."},
       "derde": {"id": "38552648336", "kenmerken": ["Cappuccino en latte macchiato met één knop", "Melkreservoir kan in de vaatwasser", "Vakje voor gemalen koffie, bijvoorbeeld cafeïnevrij"], "nadeel": "Het melkreservoir moet je na gebruik schoonmaken."}
     },
     "nespresso": {
-      "onze_keuze": {"id": "40346154987", "kenmerken": ["Espresso en lungo met 2 eigen knoppen", "In 25 seconden warm", "Gaat na 9 minuten vanzelf uit"], "nadeel": "Geen melkopschuimer: daarvoor koop je er los een bij."},
+      "onze_keuze": {"id": "43614025382", "kenmerken": ["Espresso en lungo met 2 eigen knoppen", "In 25 seconden warm", "Gaat na 9 minuten vanzelf uit"], "nadeel": "Geen melkopschuimer: daarvoor koop je er los een bij."},
       "goedkoopst": {"id": "38707377486", "kenmerken": ["Extra klein: past op elk aanrecht", "In 25 seconden warm", "Gaat na 9 minuten vanzelf uit"], "nadeel": "Klein waterreservoir: vaker bijvullen."},
-      "derde": {"id": "45462836187", "kenmerken": ["Cappuccino en latte met één druk op de knop, met verse melk", "7 soorten koffie", "Ruimte voor een hoog latte macchiato-glas"], "nadeel": "Duurder in aanschaf dan een Nespresso zonder melk."}
+      "derde": {"id": "40127912925", "kenmerken": ["Cappuccino en latte met één druk op de knop, met verse melk", "7 soorten koffie", "Ruimte voor een hoog latte macchiato-glas"], "nadeel": "Duurder in aanschaf dan een Nespresso zonder melk."}
     },
     "senseo": {
       "onze_keuze": {"id": "43592463353", "kenmerken": ["Knop voor sterkere koffie", "Zet meteen koffie zodra hij warm is", "Gaat na het zetten meteen uit"], "nadeel": "Geen echte espresso: de koffie is milder."},
