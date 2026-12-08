@@ -66,7 +66,7 @@ function voorkeurForm(bewijs, winkel, terug) {
 <p class="mute">Niet verplicht. Dan zetten we jouw supermarkt bovenaan in de mail.</p>
 <input type="hidden" name="b" value="${esc(bewijs)}"><input type="hidden" name="p" value="${esc(terug)}">
 <label for="w">Waar doe je meestal boodschappen?</label><select id="w" name="w">${opties(WINKELS, winkel)}</select>
-<label for="s">Welke koffie drink je meestal?</label><select id="s" name="s">${opties(SOORTEN, "")}</select>
+<label for="s">Welke koffie drink je meestal?</label><select id="s" name="s">${opties(SOORTEN, "Koffiebonen")}</select>
 <button type="submit">Opslaan</button></form>`;
 }
 
