@@ -16,7 +16,8 @@
     "koppeling: op welke koffiepagina's onderaan het blok 'Nog geen ...? Zo kies je een machine' staat, en naar welke soort.",
     "compacte_tabbalk (25 nov): met de sectie aan krijgt de tabbalk 'Nu in de aanbieding / Volgende week' op de telefoon één regel (±40 px i.p.v. ±65 px), zodat het menu in de kop het eerste aanbod niet verder omlaag duwt. Gekozen tabblad blijft oranje (standaard = nu). Uit = tabbalk zoals nu.",
     "geheugen (25 nov): de machinepagina's komen ook in /paginas.json, zodat de sitemapdatum alleen verandert als de gekozen machines of prijzen veranderen, en IndexNow (Bing) die pagina's dan meldt.",
-    "merken / modellen (8 dec, zoekwoordonderzoek): per merk of model een eigen pagina /koffiemachines/<sleutel>/ met alle machines die passen, op prijs. naam = zoals op de pagina, herkennen = woorden in de productnaam (zoekregel), soort = bij een model de soort. Alleen machines die al bij een soort horen tellen. Minder dan min_machines_pagina machines = geen pagina."
+    "merken / modellen (8 dec, zoekwoordonderzoek): per merk of model een eigen pagina /koffiemachines/<sleutel>/ met alle machines die passen, op prijs. naam = zoals op de pagina, herkennen = woorden in de productnaam (zoekregel), soort = bij een model de soort. Alleen machines die al bij een soort horen tellen. Minder dan min_machines_pagina machines = geen pagina.",
+    "pistonmachine (8 dec, wens Maurits): espressomachines met zeefhouder (Sage, De'Longhi Dedica/La Specialista, SMEG ECF ...). Derde kaartje 'molen' = Met ingebouwde molen. Per model kan 'min' het minimum aantal machines voor een pagina verlagen."
   ],
   "aan": true,
   "black_friday_blok": false,
@@ -105,6 +106,21 @@
         "onze_keuze": "Maakt geluid bij het malen en moet regelmatig ontkalkt worden.",
         "goedkoopst": "Geen melksysteem: melk schuim je zelf op.",
         "derde": "Het melksysteem moet je vaak schoonmaken."
+      }
+    },
+    "pistonmachine": {
+      "herkennen": "dedica|bambino|barista (?:express|pro|touch)|the barista|la specialista|oracle|smeg ecf|\\becf ?\\d|stilosa|piston|espressomachine|gaggia|rancilio|lelit|the infuser|duo temp|\\bec ?\\d{3}",
+      "niet": "l'?or barista|grinder",
+      "derde": "molen",
+      "algemeen": [
+        "Espresso zoals in de koffiebar",
+        "Je bepaalt zelf maling, hoeveelheid en aandrukken",
+        "Per kopje veel goedkoper dan cups"
+      ],
+      "nadeel": {
+        "onze_keuze": "Je maalt en drukt zelf aan: meer werk en oefening dan een volautomaat.",
+        "goedkoopst": "Geen molen: je hebt gemalen espressokoffie of een losse molen nodig.",
+        "derde": "Duurder, en groter op het aanrecht."
       }
     },
     "filterkoffie": {
@@ -286,6 +302,47 @@
       "naam": "Nespresso Pixie",
       "herkennen": "pixie",
       "soort": "nespresso"
+    },
+    "sage-barista-express": {
+      "naam": "Sage Barista Express",
+      "herkennen": "barista express",
+      "soort": "pistonmachine"
+    },
+    "delonghi-dedica": {
+      "naam": "De'Longhi Dedica",
+      "herkennen": "dedica",
+      "soort": "pistonmachine",
+      "min": 2
+    },
+    "delonghi-la-specialista": {
+      "naam": "De'Longhi La Specialista",
+      "herkennen": "la specialista",
+      "soort": "pistonmachine"
+    },
+    "delonghi-magnifica": {
+      "naam": "De'Longhi Magnifica",
+      "herkennen": "magnifica",
+      "soort": "volautomaat"
+    },
+    "philips-lattego": {
+      "naam": "Philips LatteGo",
+      "herkennen": "lattego",
+      "soort": "volautomaat"
+    },
+    "jura-e8": {
+      "naam": "Jura E8",
+      "herkennen": "jura e8",
+      "soort": "volautomaat"
+    },
+    "siemens-eq6": {
+      "naam": "Siemens EQ6",
+      "herkennen": "eq\\.? ?6",
+      "soort": "volautomaat"
+    },
+    "dolce-gusto-genio-s": {
+      "naam": "Dolce Gusto Genio S",
+      "herkennen": "genio s",
+      "soort": "dolce-gusto"
     }
   }
 }
