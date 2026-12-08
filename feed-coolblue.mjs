@@ -11,7 +11,7 @@ import zlib from "node:zlib";
 const readJson = (file, fallback) => { try { return JSON.parse(fs.readFileSync(file, "utf8")); } catch { return fallback; } };
 const CFG = readJson(process.env.KB_KM || "koffiemachines.json", {});
 const OUT = CFG.feed_bestand || "coolblue.json";
-const K = { link: "aw_deep_link", naam: "product_name", id: "aw_product_id", winkel_id: "merchant_product_id", foto: "merchant_image_url", foto_reserve: "aw_image_url", omschrijving: "description", categorie: "merchant_category", categorie_reserve: "category_name", prijs: "search_price", normale_prijs: "rrp_price", normale_prijs_reserve: "store_price", merk: "brand_name", voorraad: "in_stock", bezorgkosten: "delivery_cost", bijgewerkt: "last_updated", beoordeling: "average_rating", beoordeling_reserve: "rating", aantal_reviews: "reviews", kleur: "colour", ...(CFG.kolommen || {}) };
+const K = { link: "aw_deep_link", naam: "product_name", id: "aw_product_id", winkel_id: "merchant_product_id", foto: "merchant_image_url", foto_reserve: "aw_image_url", omschrijving: "description", categorie: "merchant_category", categorie_reserve: "category_name", prijs: "search_price", normale_prijs: "rrp_price", normale_prijs_reserve: "store_price", merk: "brand_name", voorraad: "in_stock", bezorgkosten: "delivery_cost", bijgewerkt: "last_updated", beoordeling: "average_rating", aantal_reviews: "reviews", kleur: "colour", ...(CFG.kolommen || {}) };
 const warn = msg => { console.warn("Koffiemachines-feed: " + msg); if (process.env.GITHUB_ACTIONS) console.log("::warning title=Koffiemachines-feed::" + msg + " De sectie Koffiemachines wordt overgeslagen."); };
 
 // CSV lezen: komma, puntkomma, tab of | als scheidingsteken; velden tussen "..." mogen komma's, enters en "" bevatten.
@@ -63,8 +63,9 @@ export function toProducts(rows) {
       ship: dc === "" ? null : money(dc),
       upd: get(r, "bijgewerkt"),
       colour: get(r, "kleur").slice(0, 60),
+      // 8 dec: de kolom "rating" heeft getallen als 8.4 zonder uitleg (geen klantbeoordeling bewezen): niet gebruiken. Alleen average_rating (nu leeg).
       // Beoordeling van Coolblue-klanten (alleen als de feed die heeft; 8 dec fase 2): getal 0-5 en eventueel het aantal reviews.
-      rating: (() => { const v = parseFloat(String(get(r, "beoordeling") || get(r, "beoordeling_reserve")).replace(",", ".")); return v > 0 && v <= 5 ? Math.round(v * 10) / 10 : null; })(),
+      rating: (() => { const v = parseFloat(String(get(r, "beoordeling")).replace(",", ".")); return v > 0 && v <= 5 ? Math.round(v * 10) / 10 : null; })(),
       reviews: (() => { const v = parseInt(get(r, "aantal_reviews"), 10); return v > 0 ? v : null; })(),
     });
   }
