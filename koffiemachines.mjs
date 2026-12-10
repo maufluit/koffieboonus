@@ -205,7 +205,8 @@ function choose(k) {
   let cheap = pinOf("goedkoopst");
   const minP = Math.min(...prices);
   if (!cheap) { const p = free(list).sort((a, b) => a.price - b.price)[0]; cheap = p && !(top && top.p.price <= p.price) ? { p } : null; }
-  if (cheap && !used.has(cheap.p.id)) { used.add(cheap.p.id); out.push({ slot: "goedkoopst", badge: "Goedkoopst", ...cheap }); }
+  // 10 dec: een vastgezette 'goedkoopste' heet alleen 'Goedkoopst' als hij dat vandaag echt is (op €1 na); anders 'Voordelige keuze'. Prijzen schuiven elke dag.
+  if (cheap && !used.has(cheap.p.id)) { used.add(cheap.p.id); const echt = cheap.p.price <= minP + 1; if (!echt) console.warn(`koffiemachines: vastgezette goedkoopste (${k}) kost ${cheap.p.price}, goedkoopste in de feed ${minP}: label 'Voordelige keuze'.`); out.push({ slot: "goedkoopst", badge: echt ? "Goedkoopst" : "Voordelige keuze", ...cheap }); }
   // 3. Voor melkdrinkers / Stil en compact
   const kind = ["melk", "compact", "molen"].includes(s.derde) ? s.derde : "";
   let third = kind ? pinOf("derde") : null;
@@ -347,6 +348,18 @@ export function kmBlackFriday() {
 }
 
 // ---------- pagina's ----------
+// 10 dec (akkoord Maurits): titels en omschrijvingen met vaste maximale lengte, zodat Google ze niet afkapt of zelf herschrijft.
+// Titel: de eerste kandidaat van maximaal 60 tekens (onderzoek Zyppy: titels van 51–60 tekens worden het minst herschreven).
+// Titels bevatten bewust geen aantallen of prijzen: machineprijzen veranderen elke dag (±6% per dag), een titel moet weken kloppen.
+const fitTitle = (...c) => c.find(t => t.length <= 60) || c.at(-1);
+// Omschrijving: maximaal 155 tekens; te lang = laatste zin(nen) eraf, het belangrijkste staat vooraan.
+function fitDesc(d, max = 155) {
+  // Alleen splitsen op een punt mét spatie erna: '€1.119' is geen einde van een zin.
+  let z = d.trim().split(/(?<=[.!?])\s+/);
+  while (z.join(" ").length > max && z.length > 1) z = z.slice(0, -1);
+  const t = z.join(" ");
+  return t.length <= max ? t : t.slice(0, max - 1).replace(/\s+\S*$/, "") + "…";
+}
 function page(tpl, { url, title, desc, trail, body, ld, script = "", noindex = false }) {
   const { start, footer, theme } = partsOf(tpl);
   const canon = SITE + url;
@@ -409,7 +422,7 @@ h.addEventListener("change",go)})();\n`;
 }
 
 const soortCard = (x) => `<li><a href="${urlOf(x.k)}"><strong>${esc(x.s.label)}</strong><span>${esc(x.s.voorwie)}</span><span><em>vanaf ${eurP(x.min)}</em>${x.c ? ` · <span class="nw">±${eur(x.c.cpk)}</span> per kopje` : ""} · ${x.list.length} ${x.list.length === 1 ? "machine" : "machines"}</span></a></li>`;
-const howWe = () => `<section aria-labelledby="km-hoe"><h2 id="km-hoe">Hoe kiezen wij?</h2><p>We kiezen per soort zelf twee of drie machines uit het aanbod van ${esc(WINKEL)}: <strong>onze keuze</strong> (een machine die voor de meeste mensen goed past, zonder onnodig duur te zijn), de <strong>goedkoopste</strong>, en soms een machine voor een speciale wens, zoals melk. We kiezen op wat de machine kan, volgens de productinformatie van ${esc(WINKEL)}. De kenmerken en nadelen schrijven we zelf.${GO_ON ? ` Koop je via onze knop, dan krijgen wij een kleine commissie van de winkel. Dat bepaalt nooit welke machines we kiezen of in welke volgorde, en de winkel betaalt ons niet om hier te staan.` : ""} Prijzen kunnen veranderen: controleer de prijs altijd bij de winkel.</p></section>`;
+const howWe = () => `<section aria-labelledby="km-hoe"><h2 id="km-hoe">Hoe kiezen wij?</h2><p>We kiezen per soort zelf twee of drie machines uit het aanbod van ${esc(WINKEL)}: <strong>onze keuze</strong> (een machine die voor de meeste mensen goed past, zonder onnodig duur te zijn), de <strong>goedkoopste</strong> (of een voordelige machine als de allergoedkoopste ons niet goed genoeg lijkt), en soms een machine voor een speciale wens, zoals melk. We kiezen op wat de machine kan, volgens de productinformatie van ${esc(WINKEL)}. De kenmerken en nadelen schrijven we zelf.${GO_ON ? ` Koop je via onze knop, dan krijgen wij een kleine commissie van de winkel. Dat bepaalt nooit welke machines we kiezen of in welke volgorde, en de winkel betaalt ons niet om hier te staan.` : ""} Prijzen kunnen veranderen: controleer de prijs altijd bij de winkel.</p></section>`;
 
 function startPage(tpl, st, upd, deals) {
   const kh = keuzehulp(st);
@@ -424,7 +437,7 @@ function startPage(tpl, st, upd, deals) {
   const lo = Math.min(...st.map(x => x.min));
   return page(tpl, {
     url: KM_URL, title: "Koffiemachine aanbieding: welke past bij jou? | Koffieboonus",
-    desc: `Welke koffiemachine past bij jou? Vergelijk volautomaat, Nespresso, Senseo, Dolce Gusto en filterkoffie: wat kost een kopje met de koffieaanbiedingen van deze week? Machines vanaf ${eurP(lo)}.`,
+    desc: fitDesc(`Welke koffiemachine past bij jou? Machines vanaf ${eurP(lo)}, met wat een kopje kost met de koffieaanbiedingen van deze week. Volautomaat, Nespresso, Senseo en meer.`),
     trail: [{ name: "Koffieboonus", url: "/" }, { name: "Koffiemachines", url: KM_URL }], body, ld, script: kh.script,
   });
 }
@@ -465,8 +478,8 @@ function soortPage(tpl, x, st, picks, h) {
   const ld = [{ "@context": "https://schema.org", "@type": "ItemList", name: `${s.term}: onze keuzes`, itemListElement: picks.picks.map((pk, i) => ({ "@type": "ListItem", position: i + 1, item: { "@type": "Product", name: pk.p.name, ...(pk.p.img && /^https:/.test(pk.p.img) ? { image: pk.p.img } : {}), ...(pk.p.brand ? { brand: { "@type": "Brand", name: pk.p.brand } } : {}), offers: { "@type": "Offer", price: pk.p.price.toFixed(2), priceCurrency: "EUR", availability: "https://schema.org/InStock", url: SITE + url + "#m-" + slug(pk.p.name), seller: { "@type": "Organization", name: WINKEL } } } })) }];
   const lo = Math.min(...x.list.map(p => p.price));
   return page(tpl, {
-    url, title: picks.picks.length > 1 ? `${s.term}: onze ${picks.picks.length} keuzes | Koffieboonus` : `${s.term}: onze keuze | Koffieboonus`,
-    desc: `${s.term}: ${picks.picks.length > 1 ? `onze ${picks.picks.length} keuzes` : "onze keuze"}, machines vanaf ${eurP(lo)}${x.c ? `, met wat een kopje kost (nu ±${eur(x.c.cpk)} met ${s.word} in de aanbieding)` : ""}. Eerlijk vergeleken, met voor- en nadelen.`,
+    url, title: (t => fitTitle(`${t} | Koffieboonus`, t))(`${s.term}: onze ${picks.picks.length > 1 ? `${picks.picks.length} keuzes` : "keuze"}`),
+    desc: fitDesc(`${picks.picks.length > 1 ? `Onze ${picks.picks.length} keuzes` : "Onze keuze"}, vanaf ${eurP(lo)}, eerlijk vergeleken met voor- en nadelen.${x.c ? ` Een kopje kost nu ±${eur(x.c.cpk)} met ${s.word} in de aanbieding.` : ""} Plus wat het je over ${YEARS} jaar kost.`),
     trail: [{ name: "Koffieboonus", url: "/" }, { name: "Koffiemachines", url: KM_URL }, { name: s.label, url }], body, ld,
   });
 }
@@ -525,7 +538,7 @@ function groupPage(tpl, G, st, h) {
   const coffee = nC ? `<a class="kmcoffee" href="${x0.s.page}">${esc(x0.s.word.charAt(0).toUpperCase() + x0.s.word.slice(1))} voor deze machine in de aanbieding: ${nC} deze week →</a>` : "";
   const soortLinks = [...new Set(list.map(p => SOORT_OF.get(p.id)))].map(k => `<li><a href="${urlOf(k)}">${esc(SOORT[k].term)}</a></li>`).join("");
   const body = [
-    `<section class="pagehead"><h1>${esc(term)}</h1>${list.length && !G.leeg ? `<p class="kmlead">${lead}</p>` : ""}</section>`,
+    `<section class="pagehead"><h1>${esc(term)} en ${merk ? "prijzen" : "prijs"}</h1>${list.length && !G.leeg ? `<p class="kmlead">${lead}</p>` : ""}</section>`,
     leegTxt, kost,
     `<section aria-labelledby="km-nu"><h2 id="km-nu">${sale.length ? "Beste kansen nu" : merk ? "Goedkoopste per soort" : "Goedkoopste uitvoeringen"}</h2>${nGo ? adNotice({ knop: "een knop", keuze: "welke machines bovenaan staan, bepalen wij zelf: de grootste korting en de laagste prijs" }) : ""}<div class="kmcards">${cards}</div>${all}<p class="kmnote">Prijzen bij ${esc(WINKEL)} op ${esc(dateNL(upd))}. Ze kunnen veranderen: controleer de prijs altijd bij de winkel. ${esc(WINKEL)} noemt de doorgestreepte prijs de normale prijs; of dat de laagste prijs van de afgelopen 30 dagen is, weten we niet.</p>${coffee}</section>`,
     list.length && !G.leeg ? nieuwsbriefMachine(x0 ? x0.s.word : "koffie") : "",
@@ -538,8 +551,8 @@ function groupPage(tpl, G, st, h) {
   const trail = [{ name: "Koffieboonus", url: "/" }, { name: "Koffiemachines", url: KM_URL }, ...(k0 ? [{ name: SOORT[k0].label, url: urlOf(k0) }] : []), { name: naam, url: G.url }];
   return page(tpl, {
     url: G.url,
-    title: `${term}${merk ? "" : " en prijs"}: ${sale.length ? `${nSale} met korting` : `vanaf ${eurP(min)}`} | Koffieboonus`,
-    desc: `${merk ? `Alle ${models.length} ${naam}-koffiemachines` : `Alle versies van de ${naam}`} bij ${WINKEL} op prijs, vanaf ${eurP(min)}.${sale.length ? ` Nu ${nSale} in de aanbieding, tot ${korting(sale[0])}% korting.` : ""} Met wat een kopje en ${YEARS} jaar koffie kost met de aanbiedingen van deze week.`,
+    title: merk ? fitTitle(`${term} en prijzen | Koffieboonus`, `${term} en prijzen`) : fitTitle(`${term} en prijs | Koffieboonus`, `${term} en prijs`),
+    desc: fitDesc(`${merk ? `Alle ${models.length} ${naam}-koffiemachines` : `Alle versies van de ${naam}`} op prijs, vanaf ${eurP(min)}.${sale.length ? ` Nu ${nSale} in de aanbieding, tot ${korting(sale[0])}% korting.` : ""} Met wat een kopje kost met de koffie van deze week.`),
     trail, body, ld, noindex: !!G.leeg,
   });
 }
