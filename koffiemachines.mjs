@@ -354,9 +354,10 @@ export function kmBlackFriday() {
 const fitTitle = (...c) => c.find(t => t.length <= 60) || c.at(-1);
 // Omschrijving: maximaal 155 tekens; te lang = laatste zin(nen) eraf, het belangrijkste staat vooraan.
 function fitDesc(d, max = 155) {
-  let z = d.match(/[^.!?]+[.!?]+(\s|$)/g) || [d];
-  while (z.join("").trim().length > max && z.length > 1) z = z.slice(0, -1);
-  const t = z.join("").trim();
+  // Alleen splitsen op een punt mét spatie erna: '€1.119' is geen einde van een zin.
+  let z = d.trim().split(/(?<=[.!?])\s+/);
+  while (z.join(" ").length > max && z.length > 1) z = z.slice(0, -1);
+  const t = z.join(" ");
   return t.length <= max ? t : t.slice(0, max - 1).replace(/\s+\S*$/, "") + "…";
 }
 function page(tpl, { url, title, desc, trail, body, ld, script = "", noindex = false }) {
@@ -550,7 +551,7 @@ function groupPage(tpl, G, st, h) {
   const trail = [{ name: "Koffieboonus", url: "/" }, { name: "Koffiemachines", url: KM_URL }, ...(k0 ? [{ name: SOORT[k0].label, url: urlOf(k0) }] : []), { name: naam, url: G.url }];
   return page(tpl, {
     url: G.url,
-    title: merk ? fitTitle(`${term} en prijzen | Koffieboonus`, `${term} en prijzen`) : fitTitle(`${term} en prijs: alle versies | Koffieboonus`, `${term} en prijs | Koffieboonus`, `${term} en prijs`),
+    title: merk ? fitTitle(`${term} en prijzen | Koffieboonus`, `${term} en prijzen`) : fitTitle(`${term} en prijs | Koffieboonus`, `${term} en prijs`),
     desc: fitDesc(`${merk ? `Alle ${models.length} ${naam}-koffiemachines` : `Alle versies van de ${naam}`} op prijs, vanaf ${eurP(min)}.${sale.length ? ` Nu ${nSale} in de aanbieding, tot ${korting(sale[0])}% korting.` : ""} Met wat een kopje kost met de koffie van deze week.`),
     trail, body, ld, noindex: !!G.leeg,
   });
