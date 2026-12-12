@@ -5,7 +5,7 @@ import fs from "node:fs";
 let C = { aan: false };
 try { C = { ...C, ...JSON.parse(fs.readFileSync(process.env.KB_NUDGE || "nudge.json", "utf8")) }; } catch { /* geen bestand = uit */ }
 const on = k => C.aan === true && C[k] === true;
-export const NU = { label: on("label"), eerstescherm: on("eerstescherm"), sprong: on("sprong"), nubij: on("nubij"), goedkoopste: on("goedkoopste"), laatstedag: on("laatstedag"), rustig: on("rustig"), kieslijst: on("kieslijst"), kiloprijs: on("kiloprijs"), uitgelicht: on("uitgelicht") };
+export const NU = { label: on("label"), eerstescherm: on("eerstescherm"), sprong: on("sprong"), nubij: on("nubij"), goedkoopste: on("goedkoopste"), laatstedag: on("laatstedag"), rustig: on("rustig"), kieslijst: on("kieslijst"), kiloprijs: on("kiloprijs"), uitgelicht: on("uitgelicht"), eenstreep: on("eenstreep") };
 
 // Combinatieactie: één prijs voor verschillende soorten verpakkingen ("pak 500 gram of zak 54 stuks").
 // De prijs per kilo of per stuk is dan niet zeker, dus zo'n actie hoort niet bovenaan een goedkoopste-lijst.
@@ -55,6 +55,9 @@ export function nudgeInject(tpl) {
       + "@media (max-width:860px){.pr:has(.ppu){flex-direction:column;align-items:flex-start;row-gap:1px}.pr .ppu{order:-1;font-size:18px}"
       + ".pr:has(.ppu) .pnow{font-size:13px;font-weight:400;color:var(--mute)}.ppu .regpp,.pr:has(.ppu) .pnow s{display:none}.pr .best{margin-top:2px;font-size:12px}"
       + ".row{grid-template-areas:\"name act\" \"who who\" \"pr go\"}.who .wd{margin-left:2px}}";
+    // eenstreep (12 dec, opmerking Maurits: meerdere doorgestreepte prijzen is verwarrend): ook op de computer één groot getal (prijs per eenheid)
+    // met hooguit één doorgestreept bedrag (de normale prijs per eenheid); de pakprijs klein en grijs eronder, zonder streep.
+    if (NU.eenstreep) css += ".pr:has(.ppu){display:flex;flex-direction:column;align-items:flex-start;row-gap:2px}.pr .ppu{order:-1}.pr:has(.ppu) .pnow{order:2;font-size:14px;font-weight:400;color:var(--mute)}.pr:has(.ppu) .pnow s{display:none}.pr .best{order:3}";
   }
   if (NU.kiloprijs) {
     // Niet dubbel (wens Maurits 29 nov): is de pakprijs hetzelfde bedrag als de prijs per eenheid ("vanaf 2 voor €7,99" en
