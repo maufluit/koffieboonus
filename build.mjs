@@ -16,8 +16,9 @@ for (const u of KANS_LEEG) { VINDBAAR.add(u); PROEF.add(u); } // kansen.json "le
 import { ZT, HEAD_TERMS, headOf as headOf0 } from "./zoektermen.mjs"; // grote zoektermen (zoektermen.json). Uit = site ongewijzigd.
 import { gemakInject, writeManifest } from "./gemak.mjs";
 import { RP_ON, RP_URL, writeRekenpagina } from "./rekenpagina.mjs";
-import { OW, ontwerpInject, ladder } from "./ontwerp.mjs";
-import { letterschaalMap } from "./letters.mjs"; // ontwerp.json "letterschaal": minder lettergroottes (12 dec). Uit = site ongewijzigd. // ontwerp rest van de site (ontwerp.json). Uit = site ongewijzigd. // rekenpagina /wat-kost-een-kopje-koffie/ (rekenpagina.json). Uit = site ongewijzigd.
+import { OW, ontwerpInject, ladder } from "./ontwerp.mjs"; // ontwerp rest van de site (ontwerp.json). Uit = site ongewijzigd. // rekenpagina /wat-kost-een-kopje-koffie/ (rekenpagina.json). Uit = site ongewijzigd.
+import { letterschaalMap } from "./letters.mjs"; // ontwerp.json "letterschaal": minder lettergroottes (12 dec). Uit = site ongewijzigd.
+const OW_TEL2 = JSON.parse(fs.readFileSync("ontwerp.json", "utf8")).telling_vanaf_2 === true; // ontwerp.json: telbolletje bij Ook bekijken pas vanaf 2 (unslop-audit punt 9)
 import { KM_URLS, KM_SLUG, kmInject, kmBack, kmBlackFriday, writeKoffiemachines } from "./koffiemachines.mjs"; // koffiemachines (koffiemachines.json + coolblue.json). Uit = site ongewijzigd.
 import { DC, DC_URL, DC_SLUG, markDecaf, decafTag, decafInject, decafPage, decafLink } from "./cafeinevrij.mjs"; // cafeïnevrije koffie (cafeinevrij.json). Uit = site ongewijzigd. // favoriete supermarkt, beginscherm, delen (gemak.json). Uit = site ongewijzigd.
 // Verbeteringen voor meer bezoekers (groeiplan): elk met een schakelaar in groei.json. Alles uit = site zoals daarvoor.
@@ -335,7 +336,7 @@ function faqOf(p, list) {
 
 function relatedHtml(url, p) {
   const groups = [];
-  const link = (q, text) => { const pg = pages.get(urlOf(q)); return pg && pg.indexable && pg.list.length ? `<li><a href="${urlOf(q)}">${esc(text ?? labelOf(q))}</a> ${OW ? `<span class="n">${pg.list.length}</span>` : `<span class="meta">(${pg.list.length})</span>`}</li>` : ""; };
+  const link = (q, text) => { const pg = pages.get(urlOf(q)); return pg && pg.indexable && pg.list.length ? `<li><a href="${urlOf(q)}">${esc(text ?? labelOf(q))}</a> ${OW ? (OW_TEL2 && pg.list.length < 2 ? "" : `<span class="n">${pg.list.length}</span>`) : `<span class="meta">(${pg.list.length})</span>`}</li>` : ""; };
   const has = k => p[k];
   const aSet = p.brand || p.sys;
   const ext = [];
