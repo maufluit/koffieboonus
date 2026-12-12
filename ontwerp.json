@@ -1,5 +1,6 @@
 {
-  "_uitleg": "Ontwerp van de rest van de site (akkoord Maurits 26 nov 2026), zie ontwerp.mjs. aan = false: de site is gelijk aan daarvoor. ook_bekijken_zichtbaar: zoveel links per groep onder Ook bekijken, de rest achter Toon alle.",
+  "_uitleg": "Ontwerp van de rest van de site (akkoord Maurits 26 nov 2026), zie ontwerp.mjs. aan = false: de site is gelijk aan daarvoor. ook_bekijken_zichtbaar: zoveel links per groep onder Ook bekijken, de rest achter Toon alle. letterschaal (12 dec, unslop-audit): minder lettergroottes (12/13/14/16/18/20/22/26) en diktes (400/600/700), cijfers even breed; zie letters.mjs.",
   "aan": true,
-  "ook_bekijken_zichtbaar": 6
+  "ook_bekijken_zichtbaar": 6,
+  "letterschaal": true
 }
