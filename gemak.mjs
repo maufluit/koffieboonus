@@ -119,7 +119,8 @@ if(F.beginscherm){
 
 export function gemakInject(tpl) {
   if (!GM.favoriet && !GM.beginscherm && !GM.delen) return tpl;
-  let t = tpl.replace("</style>", () => CSS + "\n</style>");
+  // deel_per_kaart = false (12 dec, unslop-audit punt 8): het deel-icoontje bij elke aanbieding verborgen (in 4 weken 1x gebruikt); "Deel deze pagina" blijft.
+  let t = tpl.replace("</style>", () => CSS + (GM.delen && C.deel_per_kaart === false ? ".kb-rs{display:none}" : "") + "\n</style>");
   if (GM.beginscherm) t = t.replace('<link rel="apple-touch-icon" href="/apple-touch-icon.png">', m => m + "\n" + HEAD);
   return t.replace("</body>", () => JS(GM) + "\n</body>");
 }

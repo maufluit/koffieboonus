@@ -4,10 +4,12 @@
     "aan = false: de site is letter voor letter gelijk aan daarvoor.",
     "favoriet: 'Onthoud Jumbo als mijn supermarkt' (bewaard in de browser, geen cookie).",
     "beginscherm: Koffieboonus als icoontje op het beginscherm van de telefoon.",
-    "delen: knop 'Deel deze pagina' en 'Deel' bij elke aanbieding."
+    "delen: knop 'Deel deze pagina' en 'Deel' bij elke aanbieding.",
+    "deel_per_kaart: false = het deel-icoontje bij elke aanbieding is verborgen (12 dec: 1x gebruikt in 4 weken); 'Deel deze pagina' blijft."
   ],
   "aan": true,
   "favoriet": true,
   "beginscherm": true,
-  "delen": true
+  "delen": true,
+  "deel_per_kaart": false
 }
