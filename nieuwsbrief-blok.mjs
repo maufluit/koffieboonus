@@ -39,14 +39,14 @@ const HTML = (url, vb) => `<section class="nb" id="nb" aria-labelledby="nb-h">
 ${vb ? `<p class="nb-vb" id="nb-vb" hidden>${vb}</p>` : ""}
 <form method="post" action="${esc(url)}">
 <label class="nb-hp" aria-hidden="true">Laat dit leeg <input type="text" name="website" tabindex="-1" autocomplete="off"></label>
-<input type="hidden" name="p" id="nb-p" value="/"><input type="hidden" name="w" id="nb-w" value="">
+<input type="hidden" name="p" id="nb-p" value="/"><input type="hidden" name="w" id="nb-w" value=""><input type="hidden" name="t" value="">
 <input type="email" name="email" required autocomplete="email" placeholder="jouw@e-mailadres.nl" aria-label="Je e-mailadres">
 <button type="submit" id="nb-b" data-start="Stuur me de zondagmail" data-leeg="Hou me op de hoogte">Aanmelden</button>
 </form>
 <small>Gratis. Afmelden met één klik, onderaan elke mail. We gebruiken je adres alleen hiervoor. <a href="/privacy/">Privacy</a></small>
 </section>`;
 
-const JS = `<script>document.addEventListener("DOMContentLoaded",function(){var nb=document.getElementById("nb");if(!nb)return;
+const JS = `<script>function nbThema(f){f.addEventListener("submit",function(){var d=document.documentElement.getAttribute("data-theme");f.elements.t.value=d||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")})}document.addEventListener("DOMContentLoaded",function(){var nb=document.getElementById("nb");if(!nb)return;nbThema(nb.querySelector("form"));
 document.getElementById("nb-p").value=location.pathname;try{document.getElementById("nb-w").value=localStorage.getItem("kb-winkel")||""}catch(e){}
 function zet(v,L){["nb-h","nb-t","nb-b"].forEach(function(id){var e=document.getElementById(id),t=e.getAttribute("data-"+v);if(t)e.textContent=t.replace("{L}",L||"")})}
 var list=document.getElementById("list");
@@ -78,10 +78,10 @@ export function nieuwsbriefMachine(word) {
 <p>Eén mail per week met de beste koffieaanbiedingen van alle supermarkten. Zo houd je elk kopje goedkoop. Gratis.</p>
 <form method="post" action="${esc(N.url)}">
 <label class="nb-hp" aria-hidden="true">Laat dit leeg <input type="text" name="website" tabindex="-1" autocomplete="off"></label>
-<input type="hidden" name="p" value=""><input type="hidden" name="w" value="">
+<input type="hidden" name="p" value=""><input type="hidden" name="w" value=""><input type="hidden" name="t" value="">
 <input type="email" name="email" required autocomplete="email" placeholder="jouw@e-mailadres.nl" aria-label="Je e-mailadres">
 <button type="submit">Stuur me de zondagmail</button>
 </form>
 <small>Afmelden met één klik, onderaan elke mail. We gebruiken je adres alleen hiervoor. <a href="/privacy/">Privacy</a></small>
-</section><script>document.addEventListener("DOMContentLoaded",function(){var f=document.querySelector("#nb form");if(f)f.elements.p.value=location.pathname})</script>`;
+</section><script>function nbThema(f){f.addEventListener("submit",function(){var d=document.documentElement.getAttribute("data-theme");f.elements.t.value=d||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")})}document.addEventListener("DOMContentLoaded",function(){var f=document.querySelector("#nb form");if(f){f.elements.p.value=location.pathname;nbThema(f)}})</script>`;
 }

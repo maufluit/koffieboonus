@@ -46,9 +46,11 @@ async function laposta(env, pad, velden) {
 }
 
 // ---------- pagina's (huisstijl, licht en donker, telefoon en computer) ----------
-// Licht/donker volgt de keuze die de bezoeker op de site maakte (kb-theme, zelfde als index.html), anders het apparaat (melding Maurits 13 dec).
-function pagina(titel, inhoud, terug) {
-  return `<!DOCTYPE html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><script>try{var t=localStorage.getItem("kb-theme");if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script><title>${esc(titel)} | Koffieboonus</title>
+// Licht/donker volgt de keuze die de bezoeker op de site maakte (melding Maurits 13 dec). Deze pagina staat op workers.dev en kan de
+// site-instelling niet zelf lezen; het formulier stuurt hem mee als veld t (light/dark). Zonder t: instelling van het apparaat.
+const thema = v => (v === "light" || v === "dark") ? v : "";
+function pagina(titel, inhoud, terug, th = "") {
+  return `<!DOCTYPE html><html lang="nl"${th ? ` data-theme="${th}"` : ""}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${esc(titel)} | Koffieboonus</title>
 <style>:root{--bg:#FFF9E9;--card:#FFFFFF;--ink:#2B1B0E;--title:#4E341B;--mute:#6E5F53;--line:#E8DCC2;--orange:#EA7116;--orangeink:#241408;--ok:#1E7B4F}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#16110C;--card:#201812;--ink:#F5ECDD;--title:#F5ECDD;--mute:#B3A395;--line:#3A2D22;--orange:#F07F25;--ok:#5BC08B}}
 :root[data-theme="dark"]{--bg:#16110C;--card:#201812;--ink:#F5ECDD;--title:#F5ECDD;--mute:#B3A395;--line:#3A2D22;--orange:#F07F25;--ok:#5BC08B}
@@ -65,10 +67,10 @@ a{color:var(--ink)}.ok{color:var(--ok);font-weight:700}</style></head>
 const html = (s, status = 200) => new Response(s, { status, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex" } });
 const opties = (lijst, gekozen) => `<option value="">Maakt niet uit</option>` + lijst.map(x => `<option${x === gekozen ? " selected" : ""}>${esc(x)}</option>`).join("");
 
-function voorkeurForm(bewijs, winkel, terug) {
+function voorkeurForm(bewijs, winkel, terug, th = "") {
   return `<form class="kaart" method="post" action="/voorkeur"><h2>Wil je de mail nog beter laten passen?</h2>
 <p class="mute">Niet verplicht. Dan zetten we jouw supermarkt bovenaan in de mail.</p>
-<input type="hidden" name="b" value="${esc(bewijs)}"><input type="hidden" name="p" value="${esc(terug)}">
+<input type="hidden" name="b" value="${esc(bewijs)}"><input type="hidden" name="p" value="${esc(terug)}"><input type="hidden" name="t" value="${th}">
 <label for="w">Waar doe je meestal boodschappen?</label><select id="w" name="w">${opties(WINKELS, winkel)}</select>
 <label for="s">Welke koffie drink je meestal?</label><select id="s" name="s"><option value="" selected>Kies, bijvoorbeeld koffiebonen</option>${SOORTEN.map(x => `<option>${esc(x)}</option>`).join("")}<option value="">Maakt niet uit</option></select>
 <button type="submit">Opslaan</button></form>`;
@@ -79,7 +81,7 @@ export async function aanmelden(req, env, thuis) {
   const actief = env.LAPOSTA_API_KEY && env.LAPOSTA_LIJST && env.NB_GEHEIM;
   if (!actief) return html(pagina("Aanmelden lukt nu niet", `<h1>Aanmelden lukt nu even niet</h1><p>Probeer het later nog eens. Sorry!</p>`, terug0), 503);
   let f; try { f = await req.formData(); } catch { return html(pagina("Er ging iets mis", `<h1>Er ging iets mis</h1>`, terug0), 400); }
-  const terug = veiligPad(f.get("p"));
+  const terug = veiligPad(f.get("p")), th = thema(f.get("t"));
   if (f.get("website")) return html(pagina("Je bent aangemeld", `<h1>Je bent aangemeld!</h1>`, terug)); // honingpot: robot, doe niets
   const email = geldigAdres(f.get("email"));
   if (!email) return html(pagina("Controleer je e-mailadres", `<h1>Dat e-mailadres klopt niet helemaal</h1><p>Ga terug en probeer het nog eens.</p>`, terug), 400);
@@ -100,17 +102,17 @@ export async function aanmelden(req, env, thuis) {
   const bewijs = await maakBewijs(env.NB_GEHEIM, id);
   return html(pagina("Je bent aangemeld", `<h1>Je bent aangemeld!</h1>
 <p>Vanaf zondag krijg je elke week de beste koffieaanbiedingen in je mail.</p>
-<p class="mute">Afmelden kan altijd met één klik, onderaan elke mail. Niets gekregen op zondag? Kijk even in je spam of reclamemap.</p>${voorkeurForm(bewijs, winkel, terug)}`, terug));
+<p class="mute">Afmelden kan altijd met één klik, onderaan elke mail. Niets gekregen op zondag? Kijk even in je spam of reclamemap.</p>${voorkeurForm(bewijs, winkel, terug, th)}`, terug, th));
 }
 
 export async function voorkeur(req, env) {
   if (!(env.LAPOSTA_API_KEY && env.LAPOSTA_LIJST && env.NB_GEHEIM)) return html(pagina("Lukt nu niet", `<h1>Opslaan lukt nu even niet</h1>`, "/"), 503);
   let f; try { f = await req.formData(); } catch { return html(pagina("Er ging iets mis", `<h1>Er ging iets mis</h1>`, "/"), 400); }
-  const terug = veiligPad(f.get("p"));
+  const terug = veiligPad(f.get("p")), th = thema(f.get("t"));
   const id = await checkBewijs(env.NB_GEHEIM, f.get("b"));
   if (!id) return html(pagina("Er ging iets mis", `<h1>Er ging iets mis</h1><p>Je aanmelding staat wel. Je voorkeur kun je later altijd nog doorgeven.</p>`, terug), 400);
   const w = WINKELS.includes(f.get("w")) ? f.get("w") : "", s = SOORTEN.includes(f.get("s")) ? f.get("s") : "";
   const r = await laposta(env, "member/" + encodeURIComponent(id), { list_id: env.LAPOSTA_LIJST, "custom_fields[supermarkt]": w, "custom_fields[soort]": s });
   if (!r.ok) { console.log("laposta voorkeur mislukt", r.status, JSON.stringify(r.j?.error || {})); return html(pagina("Lukt nu niet", `<h1>Opslaan lukt nu even niet</h1><p>Je aanmelding staat wel.</p>`, terug), 502); }
-  return html(pagina("Opgeslagen", `<h1>Opgeslagen</h1><p class="ok">${w || s ? `Je kiest: ${esc([w, s].filter(Boolean).join(" · "))}.` : "Prima, je krijgt de algemene mail."}</p><a class="knop" href="${esc(SITE + terug)}">Terug naar de aanbiedingen</a>`, terug));
+  return html(pagina("Opgeslagen", `<h1>Opgeslagen</h1><p class="ok">${w || s ? `Je kiest: ${esc([w, s].filter(Boolean).join(" · "))}.` : "Prima, je krijgt de algemene mail."}</p><a class="knop" href="${esc(SITE + terug)}">Terug naar de aanbiedingen</a>`, terug, th));
 }
