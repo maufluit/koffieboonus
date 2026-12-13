@@ -5,11 +5,15 @@
     "label: onder de productnaam het label 'Cafeïnevrij' (zoals 'Past in Nespresso'). Herkend aan decaf, decafé, decaffeinato of cafeïnevrij in de naam. Niet op de pagina /cafeinevrije-koffie/ zelf (daar is alles cafeïnevrij).",
     "pagina: de pagina /cafeinevrije-koffie/ met alle cafeïnevrije aanbiedingen (nu en volgende week), filters, overzicht per soort en vragen. Op de site overal het woord 'cafeïnevrij'; 'decaf' alleen in titel, inleiding en een vraag.",
     "link: een link naar de pagina onder 'Ook bekijken' op de startpagina en de pagina's per soort (bonen, gemalen, cups, pads).",
-    "min_index: pas in Google (index) vanaf zoveel cafeïnevrije aanbiedingen van nu; daaronder blijft de pagina bestaan, maar met noindex."
+    "min_index: pas in Google (index) vanaf zoveel cafeïnevrije aanbiedingen van nu; daaronder blijft de pagina bestaan, maar met noindex.",
+    "bonen_pagina: de pagina /cafeinevrije-koffiebonen/ (akkoord Maurits 1 dec, vanaf 13 dec). Altijd vindbaar; zonder bonen in de aanbieding staan cafeïnevrije gemalen koffie en andere cafeïnevrije koffie bovenaan.",
+    "per_soort: op /cafeinevrije-koffie/ per soort een kaartje met aantal, laagste prijs en een tip (akkoord Maurits 24 nov)."
   ],
   "aan": true,
   "label": true,
   "pagina": true,
   "link": true,
-  "min_index": 3
+  "min_index": 3,
+  "bonen_pagina": false,
+  "per_soort": false
 }
