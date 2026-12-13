@@ -20,7 +20,7 @@ import { OW, ontwerpInject, ladder } from "./ontwerp.mjs"; // ontwerp rest van d
 import { letterschaalMap } from "./letters.mjs"; // ontwerp.json "letterschaal": minder lettergroottes (12 dec). Uit = site ongewijzigd.
 const OW_TEL2 = JSON.parse(fs.readFileSync("ontwerp.json", "utf8")).telling_vanaf_2 === true; // ontwerp.json: telbolletje bij Ook bekijken pas vanaf 2 (unslop-audit punt 9)
 import { KM_URLS, KM_SLUG, kmInject, kmBack, kmBlackFriday, writeKoffiemachines } from "./koffiemachines.mjs"; // koffiemachines (koffiemachines.json + coolblue.json). Uit = site ongewijzigd.
-import { DC, DC_URL, DC_SLUG, markDecaf, decafTag, decafInject, decafPage, decafLink } from "./cafeinevrij.mjs"; // cafeïnevrije koffie (cafeinevrij.json). Uit = site ongewijzigd. // favoriete supermarkt, beginscherm, delen (gemak.json). Uit = site ongewijzigd.
+import { DC, DC_URL, DC_SLUG, DCB_URL, markDecaf, decafTag, decafInject, decafPage, decafBonenPage, decafLink } from "./cafeinevrij.mjs"; // cafeïnevrije koffie (cafeinevrij.json). Uit = site ongewijzigd. // favoriete supermarkt, beginscherm, delen (gemak.json). Uit = site ongewijzigd.
 // Verbeteringen voor meer bezoekers (groeiplan): elk met een schakelaar in groei.json. Alles uit = site zoals daarvoor.
 // Black Friday-pagina /black-friday-koffie/: aan/uit en instellingen in black-friday.json (zie black-friday.mjs).
 
@@ -83,7 +83,7 @@ const BRANDS = [...MAIN_BRANDS, ...Object.keys(brandCount).filter(b => !MAIN_BRA
 const taken = new Map(); // slug -> dim
 const dict = { brand: new Map(), sys: new Map(), type: new Map(), shop: new Map() };
 // Vaste adressen van de site zelf ("Goedkoopste ..."-pagina's, Black Friday): die mag een merk nooit innemen.
-const RESERVED = s => /^goedkoopste-/.test(s) || ["black-friday-koffie", "koffie-1-plus-1-gratis", "go", "over", "contact", "privacy", "hoe-verdienen-we-geld", DC_SLUG, "wat-kost-een-kopje-koffie"].includes(s) || s === KM_SLUG;
+const RESERVED = s => /^goedkoopste-/.test(s) || ["black-friday-koffie", "koffie-1-plus-1-gratis", "go", "over", "contact", "privacy", "hoe-verdienen-we-geld", DC_SLUG, "cafeinevrije-koffiebonen", "wat-kost-een-kopje-koffie"].includes(s) || s === KM_SLUG;
 function reg(dim, values, slugFn = slug) {
   for (const v of values) {
     const s = slugFn(v);
@@ -769,6 +769,10 @@ if (hubSections.length) {
   if (dp) { fs.mkdirSync(path.join(OUT, DC_URL), { recursive: true }); fs.writeFileSync(path.join(OUT, DC_URL, "index.html"), dp.html);
     const mod = track(DC_URL, dp.list, null, dp.indexable); if (dp.indexable) sitemap.push(`  <url><loc>${SITE}${DC_URL}</loc><lastmod>${mod}</lastmod></url>`);
     console.log(`Cafeïnevrij: ${dp.list.length} aanbiedingen nu, pagina ${dp.indexable ? "in Google" : "noindex"}`); } }
+{ const db = decafBonenPage(tpl, { deals, upcoming: raw.deals.filter(d => d.next && d.from > today), updated, dateNL, listHtml, nameOf, eur, esc, js, SITE, popular: ztPopular(DCB_URL) }); // cafeinevrij.json "bonen_pagina"
+  if (db) { fs.mkdirSync(path.join(OUT, DCB_URL), { recursive: true }); fs.writeFileSync(path.join(OUT, DCB_URL, "index.html"), db.html);
+    const mod = track(DCB_URL, db.list, null, true); sitemap.push(`  <url><loc>${SITE}${DCB_URL}</loc><lastmod>${mod}</lastmod></url>`);
+    console.log(`Cafeïnevrije koffiebonen: ${db.list.length} aanbiedingen nu (altijd in Google, alternatieven als er geen zijn)`); } }
 { const rp = writeRekenpagina(OUT, tpl, { deals, updated, dateNL, nameOf, SITE, shopsN: new Set(deals.map(d => d.shop)).size }); // rekenpagina.json
   if (rp) { const mod = track(RP_URL, rp.list, null, rp.indexable); if (rp.indexable) sitemap.push(`  <url><loc>${SITE}${RP_URL}</loc><lastmod>${mod}</lastmod></url>`); } }
 writeGoPages(OUT, tpl); // /go/-doorstuurpagina's (alleen als affiliate/go-links.json aan staat)
@@ -777,7 +781,7 @@ sitemap.push(...writeKoffiemachines(OUT, tpl, { deals, pages, updated, dateNL, t
 sitemap.push(...writeInfoPages(OUT, tpl)); // informatiepagina's: vaste datum (privacy_datum), niet in het geheugen van de vaste adressen
 fs.writeFileSync(path.join(OUT, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemap.join("\n")}\n</urlset>\n`);
 // Eigen 404-pagina: wijst naar de dichtstbijzijnde bestaande pagina (bijv. /lavazza/koffiebonen/ -> /lavazza/)
-const known = [...pages.keys(), ...cheapPages.keys(), ...(hubSections.length ? [HUB_URL] : []), ...(BF_ON ? [BF_URL] : []), ...(G.meerkoop ? [MK_URL] : []), ...(INFO_ON ? INFO_URLS : []), ...(DC.pagina ? [DC_URL] : []), ...(RP_ON ? [RP_URL] : []), ...KM_URLS];
+const known = [...pages.keys(), ...cheapPages.keys(), ...(hubSections.length ? [HUB_URL] : []), ...(BF_ON ? [BF_URL] : []), ...(G.meerkoop ? [MK_URL] : []), ...(INFO_ON ? INFO_URLS : []), ...(DC.pagina ? [DC_URL] : []), ...(DC.bonen ? [DCB_URL] : []), ...(RP_ON ? [RP_URL] : []), ...KM_URLS];
 writeManifest(OUT); // gemak.json "beginscherm": manifest.webmanifest (naam, kleuren, pictogrammen)
 if (OW) { // ontwerp.json: 404 in de huisstijl (logo, voettekst, knoppen naar populaire pagina's)
   const { start, footer, theme } = partsOf(tpl);
