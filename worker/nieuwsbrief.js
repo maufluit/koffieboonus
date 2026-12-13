@@ -46,10 +46,12 @@ async function laposta(env, pad, velden) {
 }
 
 // ---------- pagina's (huisstijl, licht en donker, telefoon en computer) ----------
+// Licht/donker volgt de keuze die de bezoeker op de site maakte (kb-theme, zelfde als index.html), anders het apparaat (melding Maurits 13 dec).
 function pagina(titel, inhoud, terug) {
-  return `<!DOCTYPE html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${esc(titel)} | Koffieboonus</title>
+  return `<!DOCTYPE html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><script>try{var t=localStorage.getItem("kb-theme");if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script><title>${esc(titel)} | Koffieboonus</title>
 <style>:root{--bg:#FFF9E9;--card:#FFFFFF;--ink:#2B1B0E;--title:#4E341B;--mute:#6E5F53;--line:#E8DCC2;--orange:#EA7116;--orangeink:#241408;--ok:#1E7B4F}
-@media (prefers-color-scheme:dark){:root{--bg:#16110C;--card:#201812;--ink:#F5ECDD;--title:#F5ECDD;--mute:#B3A395;--line:#3A2D22;--orange:#F07F25;--ok:#5BC08B}}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#16110C;--card:#201812;--ink:#F5ECDD;--title:#F5ECDD;--mute:#B3A395;--line:#3A2D22;--orange:#F07F25;--ok:#5BC08B}}
+:root[data-theme="dark"]{--bg:#16110C;--card:#201812;--ink:#F5ECDD;--title:#F5ECDD;--mute:#B3A395;--line:#3A2D22;--orange:#F07F25;--ok:#5BC08B}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
 .w{max-width:560px;margin:0 auto;padding:24px 16px 48px}.logo{font-weight:800;font-size:22px;color:var(--title);text-decoration:none}
 h1{font-size:24px;line-height:1.25;color:var(--title);margin:22px 0 8px}p{margin:0 0 12px}.mute{color:var(--mute);font-size:14px}
