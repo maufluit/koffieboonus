@@ -775,6 +775,13 @@ if (hubSections.length) {
     console.log(`Cafeïnevrije koffiebonen: ${db.list.length} aanbiedingen nu (altijd in Google, alternatieven als er geen zijn)`); } }
 { const rp = writeRekenpagina(OUT, tpl, { deals, updated, dateNL, nameOf, SITE, shopsN: new Set(deals.map(d => d.shop)).size }); // rekenpagina.json
   if (rp) { const mod = track(RP_URL, rp.list, null, rp.indexable); if (rp.indexable) sitemap.push(`  <url><loc>${SITE}${RP_URL}</loc><lastmod>${mod}</lastmod></url>`); } }
+// doorsturen.json (13 dec): vaste doorstuuradressen voor links in verstuurde zondagmails. Een echte pagina wint altijd.
+try { for (const [van, naar] of Object.entries(JSON.parse(fs.readFileSync("doorsturen.json", "utf8")).adressen || {})) {
+  if (!/^\/[a-z0-9\-/]+\/$/.test(van) || !/^\/[a-z0-9\-/]*$/.test(naar) || fs.existsSync(path.join(OUT, van, "index.html"))) continue;
+  fs.mkdirSync(path.join(OUT, van), { recursive: true });
+  fs.writeFileSync(path.join(OUT, van, "index.html"), `<!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><link rel="canonical" href="${SITE}${naar}"><meta http-equiv="refresh" content="0;url=${naar}"><title>Doorsturen | Koffieboonus</title><script>location.replace(${JSON.stringify(naar)})</script></head><body><p><a href="${naar}">Ga naar de pagina</a></p></body></html>`);
+  console.log(`Doorsturen: ${van} -> ${naar}`);
+} } catch (e) { console.warn("doorsturen.json niet gelezen: " + e.message); }
 writeGoPages(OUT, tpl); // /go/-doorstuurpagina's (alleen als affiliate/go-links.json aan staat)
 for (const f of RM_FOTOS) { fs.mkdirSync(path.join(OUT, "rm-fotos"), { recursive: true }); fs.copyFileSync("." + f, path.join(OUT, f)); } // foto's Roastmarket (eigen kopie, cookievrij)
 sitemap.push(...writeKoffiemachines(OUT, tpl, { deals, pages, updated, dateNL, track })); // koffiemachines.json: /koffiemachines/ + soortpagina's (vóór de informatiepagina's, zodat 'Hoe verdienen we geld?' Coolblue noemt)

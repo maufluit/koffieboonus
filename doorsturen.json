@@ -1,0 +1,6 @@
+{
+  "uitleg": "Vaste doorstuuradressen (13 dec, akkoord Maurits): adressen die in een verstuurde zondagmail staan maar die de site niet (meer) maakt, sturen door naar de juiste pagina. Zo werkt een link in een oude mail altijd. Bestaat het adres later wel als echte pagina, dan wint de echte pagina.",
+  "adressen": {
+    "/cafe-royal/cups/": "/cafe-royal/"
+  }
+}
