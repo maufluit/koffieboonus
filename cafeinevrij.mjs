@@ -151,7 +151,7 @@ export function decafLink(deals) {
   return `<div class="grp"><h3>Speciaal</h3><ul class="links"><li><a href="${DC_URL}">Cafeïnevrije koffie</a> <span class="meta">(${n})</span></li></ul></div>`;
 }
 
-const DCS_CSS = `.dcsoort{margin:24px 0}.dcsoort .dcs{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 10px}.dcsoort h3{margin:0 0 4px;font-size:1.05em}.dcsoort p{margin:0 0 4px}.dcsoort .meta a{white-space:nowrap}`;
+const DCS_CSS = `.dcsoort{margin:24px 0}.dcsoort .dcs{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 10px}.dcsoort h3{margin:0 0 4px;font-size:16px;font-weight:600}.dcsoort p{margin:0 0 4px}.dcsoort .meta a{white-space:nowrap}`;
 
 // ---------- /cafeinevrije-koffiebonen/ (bonen_pagina) ----------
 // Zoektermen 'cafeïnevrije koffiebonen (kopen)': 55 vertoningen, plek 67–75 (Search Console, 1 dec). Handgemaakte pagina 1 van max 2 in december.
@@ -171,16 +171,17 @@ export function decafBonenPage(tpl, h) {
   const gewoon = deals.filter(d => d.type === "Bonen" && !d.decaf && d.pp != null && d.pu === "kilo").map(d => d.pp).sort((a, b) => a - b);
   const med = gewoon.length >= 5 ? gewoon[Math.floor(gewoon.length / 2)] : null;
 
-  const base = "Cafeïnevrije koffiebonen aanbieding";
+  // 'decaf' in de titel (vraag Maurits 13 dec): zoektermen met decaf/decafe zijn ±1/3 van de bonen-zoekopdrachten (Search Console 13 dec)
+  const base = "Cafeïnevrije koffiebonen (decaf) aanbieding";
   const A = `${base}: tot ${max}% korting | Koffieboonus`, A2 = `${base}: tot ${max}% korting`;
-  const title = n && max >= 10 ? (A.length <= 62 ? A : A2.length <= 58 ? A2 : `${base} | Koffieboonus`) : `${base} | Koffieboonus`;
+  const title = n && max >= 10 ? (A.length <= 62 ? A : A2.length <= 62 ? A2 : `${base} | Koffieboonus`) : `${base} | Koffieboonus`;
   const en = a => a.length > 1 ? a.slice(0, -1).join(", ") + " en " + a.at(-1) : a.join("");
   const h1 = "Cafeïnevrije koffiebonen in de aanbieding";
   const desc = n
     ? `Cafeïnevrije koffiebonen (decaf) kopen in de aanbieding? Nu ${plural(n, "aanbieding", "aanbiedingen")} bij ${plural(shopsN, "supermarkt", "supermarkten")}${goedk ? `, vanaf ${eur(goedk.pp)} per kilo` : ""}. Elke nacht bijgewerkt.`
     : "Cafeïnevrije koffiebonen (decaf) in de aanbieding? Nu geen; wel cafeïnevrije gemalen koffie en de aanbiedingen van volgende week. Elke nacht bijgewerkt.";
   let intro = n
-    ? `Op ${dateNL(updated)} ${n === 1 ? "is" : "zijn"} er ${plural(n, "aanbieding", "aanbiedingen")} voor cafeïnevrije koffiebonen (decaf) bij ${plural(shopsN, "supermarkt", "supermarkten")}.${goedk ? ` De laagste prijs is ${eur(goedk.pp)} per kilo: ${nameOf(goedk)} bij ${goedk.shop}.` : ""}`
+    ? `Op ${dateNL(updated)} ${n === 1 ? "is" : "zijn"} er ${plural(n, "aanbieding", "aanbiedingen")} voor cafeïnevrije koffiebonen (decaf of decafé) bij ${plural(shopsN, "supermarkt", "supermarkten")}.${goedk ? ` De laagste prijs is ${eur(goedk.pp)} per kilo: ${nameOf(goedk)} bij ${goedk.shop}.` : ""}`
     : `Op ${dateNL(updated)} zijn er geen cafeïnevrije koffiebonen in de aanbieding bij de supermarkten die we volgen.${gemalen.length ? ` Wel ${plural(gemalen.length, "aanbieding", "aanbiedingen")} voor cafeïnevrije gemalen koffie, hieronder.` : ""}`;
   if (next.length) intro += ` ${next[0].fromTxt ? next[0].fromTxt.charAt(0).toUpperCase() + next[0].fromTxt.slice(1) : "Volgende week"} ${next.length === 1 ? "komt er 1 aanbieding" : `komen er ${next.length} aanbiedingen`} bij.`;
 
