@@ -3,8 +3,23 @@
     "Titels en omschrijvingen in Google voor de winkelpagina's en de Black Friday-pagina (voorstel 17 nov 2026, na de meting van de dealtitels; live alleen na akkoord Maurits).",
     "winkels: op de pagina's per supermarkt (bijv. /hoogvliet/) staat de winkelnaam vooraan, zoals mensen zoeken ('Hoogvliet koffie aanbieding: tot 50% korting'), en de omschrijving noemt het aantal aanbiedingen en de goedkoopste koffie per kilo (of per cup/pad) bij die winkel.",
     "blackfriday: in de Black Friday-periode noemt de titel de hoogste korting en de omschrijving de beste deal plus dat wij nep-korting eruit houden.",
-    "Alles false = de site is letter voor letter gelijk aan daarvoor."
+    "Alles false = de site is letter voor letter gelijk aan daarvoor.",
+    "zoekvraag (16 dec 2026, akkoord Maurits na meting winkelpagina's): per winkel titel/omschrijving dichter bij de zoekvraag. cups = 'koffie en koffiecups' in de titel (als er cups zijn) en Dolce Gusto-prijs eerst; actie = 1+1 gratis / 2+1 gratis / 2e halve prijs in titel en omschrijving als die er deze week is. Leeg {} = zoals daarvoor. Meten ±13 jan 2027."
   ],
   "winkels": true,
-  "blackfriday": true
+  "blackfriday": true,
+  "zoekvraag": {
+    "Lidl": {
+      "cups": true
+    },
+    "Jumbo": {
+      "actie": true
+    },
+    "Hoogvliet": {
+      "actie": true
+    },
+    "Vomar": {
+      "actie": true
+    }
+  }
 }

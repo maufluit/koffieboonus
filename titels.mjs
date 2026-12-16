@@ -3,6 +3,9 @@ import fs from "node:fs";
 let C = {};
 try { C = JSON.parse(fs.readFileSync(new URL("./titels.json", import.meta.url), "utf8")); } catch { C = {}; }
 export const TT = { winkels: C.winkels === true, blackfriday: C.blackfriday === true };
+// zoekvraag (16 dec 2026, na meting winkelpagina's, akkoord Maurits): per winkel titel/omschrijving dichter bij wat mensen zoeken
+// (Lidl: koffiecups/Dolce Gusto; Jumbo, Hoogvliet, Vomar: de actie zoals 1+1 gratis). Leeg of ontbrekend = zoals daarvoor.
+const ZV = C.zoekvraag && typeof C.zoekvraag === "object" ? C.zoekvraag : {};
 
 const eur = (n) => "€ " + n.toFixed(2).replace(".", ",");
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
@@ -19,6 +22,7 @@ function goedkoopste(list) {
 // Alleen pagina's van één supermarkt (geen merk, soort of systeem erbij).
 export function winkelTitel(p, list, max) {
   if (!TT.winkels || !p.shop || p.type || p.brand || p.sys || !list.length) return null;
+  if (ZV[p.shop]) { const z = zoekvraagTitel(p, list, max, ZV[p.shop]); if (z) return z; }
   const t = `${p.shop} koffie aanbieding`;
   const A = `${t}: tot ${max}% korting | Koffieboonus`;
   const A2 = `${t}: tot ${max}% korting`;
@@ -29,6 +33,39 @@ export function winkelTitel(p, list, max) {
   const goed = goedkoopste(list);
   const staart = " Met prijs per kilo, cup en pad. Elke nacht bijgewerkt.";
   const desc = [kern + (goed ? " " + goed : "") + staart, kern + (goed ? " " + goed : ""), kern + staart, kern].find((x) => x.length <= 158) || kern;
+  return { title, desc };
+}
+
+// Actie die mensen letterlijk zoeken ('jumbo koffie 1+1 gratis'): alleen als die er deze week echt is.
+function actieVan(list) {
+  for (const a of ["1+1 gratis", "2+1 gratis", "2e halve prijs"]) if (list.some((d) => (d.deal || "").startsWith(a))) return a;
+  return "";
+}
+// Melkdranken (2 cups per kopje) en chocolade tellen niet mee voor 'vanaf ... per cup' (zelfde regel als de rekenpagina).
+const MELK = /latte|cappuccino|macchiat|caf[eé] au lait|flat white|cortado|melk|mocha|chai|caramel|choco|nesquik|kitkat/i;
+const laagste = (list, filt, unit) => list.filter((d) => filt(d) && d.pp != null && d.pu === unit && !d.noprice && !(unit === "cup" && MELK.test(d.name || ""))).sort((a, b) => a.pp - b.pp)[0];
+function zoekvraagTitel(p, list, max, cfg) {
+  const cups = list.some((d) => d.type === "Cups");
+  const woord = cfg.cups && cups ? "koffie en koffiecups" : "koffie";
+  const actie = cfg.actie ? actieVan(list) : "";
+  const t = `${p.shop} ${woord} aanbieding`;
+  const extra = [actie, max >= 10 ? `tot ${max}% korting` : ""].filter(Boolean).join(", ");
+  const kandidaten = extra ? [`${t}: ${extra} | Koffieboonus`, `${t}: ${extra}`, `${t}: ${actie || `tot ${max}% korting`}`, `${t} | Koffieboonus`] : [`${t}: ${plural(list.length, "deal", "deals")} deze week | Koffieboonus`, `${t}: ${plural(list.length, "deal", "deals")} deze week`, `${t} | Koffieboonus`];
+  const title = kandidaten.find((x) => x.length <= 60) || t;
+  // Omschrijving: eerst wat er deze week is, dan de laagste prijs per soort die mensen bij deze winkel zoeken.
+  const naam = p.shop === "Albert Heijn" ? "Albert Heijn (AH Bonus)" : p.shop;
+  const kern = `${naam}: ${plural(list.length, "koffieaanbieding", "koffieaanbiedingen")} deze week${actie ? `, ${list.length > 1 ? "waaronder" : "met"} ${actie}` : ""}${max >= 10 ? `, tot ${max}% korting` : ""}.`;
+  const dg = cfg.cups ? laagste(list, (d) => d.type === "Cups" && d.sys === "Dolce Gusto", "cup") : null;
+  const cup = laagste(list, (d) => d.type === "Cups", "cup");
+  const kilo = laagste(list, (d) => d.type === "Bonen" || d.type === "Gemalen koffie", "kilo");
+  const prijzen = [];
+  if (cfg.cups && dg) prijzen.push(`cups voor Dolce Gusto vanaf ${eur(dg.pp)} per cup`);
+  else if (cup) prijzen.push(`cups vanaf ${eur(cup.pp)} per cup`);
+  if (kilo) prijzen.push(`${kilo.type === "Bonen" ? "bonen" : "gemalen koffie"} vanaf ${eur(kilo.pp)} per kilo`);
+  if (!cfg.cups) prijzen.reverse(); // cups eerst bij winkels waar mensen cups zoeken, anders bonen/gemalen eerst
+  const pz = prijzen.length ? " " + prijzen.join(", ").replace(/^./, (c) => c.toUpperCase()) + "." : "";
+  const staart = " Elke nacht bijgewerkt.";
+  const desc = [kern + pz + staart, kern + pz, kern + staart, kern].find((x) => x.length <= 158) || kern;
   return { title, desc };
 }
 
