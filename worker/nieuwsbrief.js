@@ -10,6 +10,8 @@
 
 export const WINKELS = ["Albert Heijn", "Jumbo", "PLUS", "Dirk", "Lidl", "Aldi", "DekaMarkt", "Hoogvliet", "Poiesz", "Vomar", "Coop", "SPAR", "Ekoplaza", "Nettorama", "Dagwinkel", "Boon's Markt", "MCD"];
 export const SOORTEN = ["Koffiebonen", "Gemalen koffie", "Cups", "Pads", "Oploskoffie"];
+// Machine (17 dec, wens Maurits): cups passen alleen in hun eigen machine. Vraag verschijnt alleen als iemand "Cups" kiest; niet verplicht.
+export const MACHINES = ["Nespresso", "Dolce Gusto"];
 const SITE = "https://koffieboonus.nl";
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
@@ -73,7 +75,10 @@ function voorkeurForm(bewijs, winkel, terug, th = "") {
 <input type="hidden" name="b" value="${esc(bewijs)}"><input type="hidden" name="p" value="${esc(terug)}"><input type="hidden" name="t" value="${th}">
 <label for="w">Waar doe je meestal boodschappen?</label><select id="w" name="w">${opties(WINKELS, winkel)}</select>
 <label for="s">Welke koffie drink je meestal?</label><select id="s" name="s"><option value="" selected>Kies, bijvoorbeeld koffiebonen</option>${SOORTEN.map(x => `<option>${esc(x)}</option>`).join("")}<option value="">Maakt niet uit</option></select>
-<button type="submit">Opslaan</button></form>`;
+<div id="mw"><label for="m">Welke machine heb je?</label><select id="m" name="m"><option value="" selected>Weet ik niet of een andere</option>${MACHINES.map(x => `<option>${esc(x)}</option>`).join("")}</select>
+<p class="mute" style="margin-top:6px">Cups passen alleen in hun eigen machine. Dan krijg je alleen cups die bij de jouwe passen.</p></div>
+<button type="submit">Opslaan</button></form>
+<script>(function(){var s=document.getElementById("s"),m=document.getElementById("mw");function z(){m.hidden=s.value!=="Cups"}s.addEventListener("change",z);z()})()</script>`;
 }
 
 export async function aanmelden(req, env, thuis) {
@@ -112,7 +117,8 @@ export async function voorkeur(req, env) {
   const id = await checkBewijs(env.NB_GEHEIM, f.get("b"));
   if (!id) return html(pagina("Er ging iets mis", `<h1>Er ging iets mis</h1><p>Je aanmelding staat wel. Je voorkeur kun je later altijd nog doorgeven.</p>`, terug), 400);
   const w = WINKELS.includes(f.get("w")) ? f.get("w") : "", s = SOORTEN.includes(f.get("s")) ? f.get("s") : "";
-  const r = await laposta(env, "member/" + encodeURIComponent(id), { list_id: env.LAPOSTA_LIJST, "custom_fields[supermarkt]": w, "custom_fields[soort]": s });
+  const m = s === "Cups" && MACHINES.includes(f.get("m")) ? f.get("m") : ""; // machine alleen bij cups; anders leeg (ook bij later wijzigen)
+  const r = await laposta(env, "member/" + encodeURIComponent(id), { list_id: env.LAPOSTA_LIJST, "custom_fields[supermarkt]": w, "custom_fields[soort]": s, "custom_fields[machine]": m });
   if (!r.ok) { console.log("laposta voorkeur mislukt", r.status, JSON.stringify(r.j?.error || {})); return html(pagina("Lukt nu niet", `<h1>Opslaan lukt nu even niet</h1><p>Je aanmelding staat wel.</p>`, terug), 502); }
-  return html(pagina("Opgeslagen", `<h1>Opgeslagen</h1><p class="ok">${w || s ? `Je kiest: ${esc([w, s].filter(Boolean).join(" · "))}.` : "Prima, je krijgt de algemene mail."}</p><a class="knop" href="${esc(SITE + terug)}">Terug naar de aanbiedingen</a>`, terug, th));
+  return html(pagina("Opgeslagen", `<h1>Opgeslagen</h1><p class="ok">${w || s ? `Je kiest: ${esc([w, m ? `${s} voor ${m}` : s].filter(Boolean).join(" · "))}.` : "Prima, je krijgt de algemene mail."}</p><a class="knop" href="${esc(SITE + terug)}">Terug naar de aanbiedingen</a>`, terug, th));
 }
