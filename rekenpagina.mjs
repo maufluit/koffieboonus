@@ -21,7 +21,7 @@ try { const f = JSON.parse(fs.readFileSync("feedback.json", "utf8")); if (FB_ON)
 
 // Geen koffie: telt niet mee. Melkdranken (Dolce Gusto) tellen ook niet mee: soms 1, soms 2 cups per kopje, en de verpakking zegt niet altijd welke.
 const NO_COFFEE = /choco|nesquik|kitkat|chai|\bthee\b|\btea\b|cacao|chocolade|milo|marcilla?\s*choc/i;
-const MILK = /latte|cappuccino|macchiat|caf[eé] au lait|flat white|cortado|melk|mocha|chai|caramel/i;
+const MILK = /latte|cappuccino|macchiat|caf[eé] au lait|flat white|cortado|melk|mocha|chai|caramel|verwenkoffie|lekker warm/i;
 const COMBO = d => /\bof\b/i.test(d.name || "");
 const SOORTEN = [
   { k: "filter", label: "Filterkoffie (gemalen)", kort: "filterkoffie", ok: d => d.type === "Gemalen koffie" && d.pu === "kilo", cup: d => d.pp * GRAM / 1000, href: "/goedkoopste-gemalen-koffie/" },

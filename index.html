@@ -308,7 +308,7 @@ function render(){
     const per=tab==="next"?"volgende week":"nu";
     const other=pick(alive().filter(d=>tab==="next"?!isNext(d):isNext(d))).length;
     const alt=other&&!document.getElementById("tabs").hidden?`<br><button class="link" type="button" data-go="${tab==="next"?"nu":"next"}">${tab==="next"?"Bekijk wat er nu wel in de aanbieding is":"Bekijk volgende week: daar zijn "+other+" producten"}</button>`:"";
-    html=names.length?`<div class="empty"><strong>Geen aanbiedingen ${per}</strong> voor ${names.map(esc).join(" · ")}.<br>Op dit moment is dit dus niet in de bonus.${alt}</div>`:`<div class="empty">Er zijn ${per} geen aanbiedingen.${alt}</div>`;
+    html=names.length?(tab==="next"?`<div class="empty"><strong>Nog geen aanbiedingen voor volgende week bekend</strong> voor ${names.map(esc).join(" · ")}.<br>We zetten ze hier zodra de supermarkt ze bekendmaakt.${alt}</div>`:`<div class="empty"><strong>Geen aanbiedingen ${per}</strong> voor ${names.map(esc).join(" · ")}.<br>Op dit moment is dit dus niet in de bonus.${alt}</div>`):`<div class="empty">Er zijn ${per} geen aanbiedingen.${alt}</div>`;
   }
   // Eén systeem gekozen, maar alleen cups/pads die erin passen (niets met de systeemnaam op de verpakking): zeg dat eerlijk en wijs op wat wel past (wens Maurits, 13 nov).
   const SY=[...sel.sys][0],noun=SY==="Senseo"?"pads":"cups",one=SY==="Senseo"?"pad":"cup";

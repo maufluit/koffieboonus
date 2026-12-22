@@ -7,7 +7,7 @@
 // Alleen voor testen en previews: KB_KM=<pad> (ander instellingenbestand) en KB_KM_FEED=<pad> (ander feedbestand).
 import fs from "node:fs";
 import path from "node:path";
-import { GO_ON, goHref, adLink, adNotice, AD_CSS, partsOf, addGoLinks, writeGoPages, addPrivacyNote } from "./extra-paginas.mjs";
+import { GO_ON, goHref, adLink, adNotice, AD_CSS, partsOf, addGoLinks, addPartnerWinkel, writeGoPages, addPrivacyNote } from "./extra-paginas.mjs";
 import { nieuwsbriefMachine } from "./nieuwsbrief-blok.mjs";
 import { rmSoort } from "./roastmarket.mjs";
 // 8 dec (plan €1.000, akkoord Maurits): wie een volautomaat of pistonmachine kiest, heeft verse bonen nodig. Het Roastmarket-blok (bonen) staat op die
@@ -164,7 +164,11 @@ function kenmerken(p, k) {
   const add = s => { if (s && !out.includes(s)) out.push(s); };
   let m;
   if (k === "volautomaat" || k === "nespresso") {
-    if (isMelk(p)) add(k === "nespresso" ? "Met melkopschuimer voor cappuccino" : "Maakt zelf melkschuim: cappuccino met één knop");
+    // 22 dec: 'cappuccino met één knop' stond ook bij machines met een stoompijpje (De'Longhi Magnifica S). Nu alleen als de winkeltekst een eigen melksysteem noemt.
+    const stoom = /stoompijp|stoomlans/i.test(t), melksysteem = /melkreservoir|melksysteem|melkkan met|lattecrema|lattego|autocappuccino|automatisch(?:e)? melk|(?:1|één|een) druk[^.]*(?:cappuccino|melk|latte)|(?:cappuccino|melk|latte)[^.]*(?:1|één|een) druk/i.test(t);
+    if (k === "nespresso") { if (isMelk(p)) add("Met melkopschuimer voor cappuccino"); }
+    else if (melksysteem) add("Maakt zelf melkschuim: cappuccino met één knop");
+    else if (stoom) add("Stoompijpje om zelf melk op te schuimen");
     if ((m = t.match(/(\d{1,2})\s*(?:verschillende\s+)?(?:dranken|koffiespecialiteiten|recepten|koffievariaties|koffiesoorten)/i)) && +m[1] >= 2 && +m[1] <= 40) add(`${m[1]} soorten koffie met één knop`);
   }
   if (k === "pistonmachine") {
@@ -561,6 +565,7 @@ function groupPage(tpl, G, st, h) {
 // h = hulpmiddelen uit build.mjs: deals (van nu), pages (koffiepagina's), updated, dateNL.
 export function writeKoffiemachines(out, tpl, h) {
   if (!KM_ON) return [];
+  addPartnerWinkel(WINKEL, NETWERK); // rechtstreekse links: noem de winkel wel op 'Hoe verdienen we geld?'
   const { deals } = h;
   const upd = (FEED.updated || h.updated || "").slice(0, 10) || h.updated;
   const st = stats(deals);

@@ -126,7 +126,10 @@ function page(tpl, { url, title, desc, h1, crumb, body }) {
 // ---------- teksten ----------
 const mail = () => `<a href="mailto:${esc(INFO.email)}">${esc(INFO.email)}</a>`;
 const dateNL = iso => new Date(iso + "T12:00:00Z").toLocaleDateString("nl-NL", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
-const activeShops = () => [...new Map([...GO_LINKS.values()].map(l => [l.winkel + "|" + (l.netwerk || ""), l])).values()]; // één regel per winkel, ook als er meer links naar dezelfde winkel zijn
+// Winkels met rechtstreekse partnerlinks (zonder /go/-pagina, zoals Coolblue sinds 8 dec) melden zich hier, zodat 'Met wie werken we samen?' klopt (fout gevonden 22 dec).
+const DIRECT = [];
+export const addPartnerWinkel = (winkel, netwerk) => { if (GO_ON && filled(winkel)) DIRECT.push({ winkel, netwerk }); };
+const activeShops = () => [...new Map([...GO_LINKS.values(), ...DIRECT].map(l => [l.winkel + "|" + (l.netwerk || ""), l])).values()]; // één regel per winkel, ook als er meer links naar dezelfde winkel zijn
 const usedNetworks = () => [...new Set(activeShops().map(l => l.netwerk).filter(Boolean))];
 const ORDER = `<ul><li>Standaard staan de aanbiedingen op <strong>hoogste korting</strong>.</li><li>Op de pagina's ‘Goedkoopste …’ staan ze op <strong>laagste prijs per kilo, cup of pad</strong>.</li><li>We tonen aanbiedingen vanaf 10% korting, en aanbiedingen waarvan de normale prijs onbekend is.</li></ul>`;
 

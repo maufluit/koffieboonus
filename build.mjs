@@ -170,6 +170,8 @@ for (const [u, k] of Object.entries(KNOWN_PAGES)) {
   const p = {};
   for (const key of ["brand", "sys", "type", "shop"]) if (typeof p0[key] === "string" && p0[key]) p[key] = p0[key];
   if (!Object.keys(p).length) continue;
+  // Spelt de bron een merk ineens anders (Simon Lévelt -> Simon Levelt), dan is het nog steeds hetzelfde merk en hetzelfde adres (fout gevonden 22 dec: 12 adressen gaven 404).
+  if (p.brand && !slugOf("brand", p.brand) && dict.brand.has(slug(p.brand))) p.brand = dict.brand.get(slug(p.brand));
   if (p.brand && !slugOf("brand", p.brand)) { const s = slug(p.brand); if (s && !taken.has(s) && !RESERVED(s)) { taken.set(s, "brand"); dict.brand.set(s, p.brand); } }
   if (urlOf(p) !== u) { console.warn(`Vast adres overgeslagen (klopt niet meer): ${u}`); continue; }
   const list = dealsFor(p);

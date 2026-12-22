@@ -9,5 +9,17 @@
   "/ijskoffie/plus/": {"type": "IJskoffie & koffiedrank", "shop": "PLUS"},
   "/nescafe/jumbo/": {"brand": "Nescafé", "shop": "Jumbo"},
   "/starbucks/albert-heijn/": {"brand": "Starbucks", "shop": "Albert Heijn"},
-  "/koffiebonen/vomar/": {"type": "Bonen", "shop": "Vomar"}
+  "/koffiebonen/vomar/": {"type": "Bonen", "shop": "Vomar"},
+  "/simon-levelt/cups/": {"brand": "Simon Lévelt", "type": "Cups"},
+  "/simon-levelt/koffiebonen/": {"brand": "Simon Lévelt", "type": "Bonen"},
+  "/simon-levelt/albert-heijn/": {"brand": "Simon Lévelt", "shop": "Albert Heijn"},
+  "/simon-levelt/plus/": {"brand": "Simon Lévelt", "shop": "PLUS"},
+  "/simon-levelt/coop/": {"brand": "Simon Lévelt", "shop": "Coop"},
+  "/simon-levelt/ekoplaza/": {"brand": "Simon Lévelt", "shop": "Ekoplaza"},
+  "/simon-levelt/boons-markt/": {"brand": "Simon Lévelt", "shop": "Boon's Markt"},
+  "/simon-levelt/cups/coop/": {"brand": "Simon Lévelt", "type": "Cups", "shop": "Coop"},
+  "/simon-levelt/cups/boons-markt/": {"brand": "Simon Lévelt", "type": "Cups", "shop": "Boon's Markt"},
+  "/simon-levelt/cups/mcd/": {"brand": "Simon Lévelt", "type": "Cups", "shop": "MCD"},
+  "/cafe-royal/albert-heijn/": {"brand": "Café Royal", "shop": "Albert Heijn"},
+  "/cafe-royal/hoogvliet/": {"brand": "Café Royal", "shop": "Hoogvliet"}
 }
