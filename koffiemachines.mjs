@@ -21,6 +21,7 @@ function rmMachine(k) {
   return `<style>${rm.css}.km .rmsec{margin-top:26px}</style>` + rm.block.replace(/<h2>[^<]*<\/h2>/, `<h2>Verse bonen voor je ${esc(SOORT[k].kort)}</h2>`);
 }
 import { isCombo } from "./nudge.mjs";
+import { kiesPin } from "./pins.mjs";
 
 const SITE = "https://koffieboonus.nl";
 export const KM_URL = "/koffiemachines/";
@@ -197,7 +198,7 @@ function kenmerken(p, k) {
 function choose(k) {
   const list = BY[k] || [], pins = (CFG.keuzes || {})[k] || {}, s = CFG.soorten[k] || {};
   const used = new Set(), out = [];
-  const pinOf = slot => { const pn = pins[slot]; if (!pn || !pn.id) return null; const p = list.find(x => String(x.id) === String(pn.id)); if (!p) console.warn(`koffiemachines.json: vastgezette ${slot} (${k}) id ${pn.id} niet in de feed; de regel kiest.`); return p ? { p, pin: pn } : null; };
+  const pinOf = slot => { const pn = pins[slot]; if (!pn || !pn.id) return null; const p = kiesPin(pn, list); if (!p) console.warn(`koffiemachines.json: vastgezette ${slot} (${k}) id ${pn.id} niet in de feed, ook geen reservekleur; de regel kiest.`); else if (String(p.id) !== String(pn.id)) console.log(`koffiemachines: ${slot} (${k}) uitverkocht, reservekleur ${p.id} (${p.name}).`); return p ? { p, pin: pn } : null; };
   const score = p => kenmerken(p, k).length + (p.rrp ? 1 : 0);
   const prices = list.map(p => p.price), lo = pct(prices, 0.25), hi = pct(prices, 0.75);
   const free = l => l.filter(p => !used.has(p.id));

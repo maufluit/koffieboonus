@@ -1,6 +1,7 @@
 // Vaste proeven voor fouten die ooit live stonden. Draaien: node test/proeven.mjs
 import assert from "node:assert";
 import {dealOf,typeOf,mapItems,unitPrice,noodrem} from "../sync.mjs";
+import {kiesPin} from "../pins.mjs";
 const p=o=>({retailer:"jumbo",is_promotional:true,promotion_status:"active",valid_until:"2099-01-01",base_product_id:"x",...o});
 const t="2026-12-22";
 // 1+1 / 2e halve prijs / 2+1
@@ -36,4 +37,10 @@ assert.match(noodrem(vorig,rij(60,"Jumbo","2026-12-29"),t,5),/Albert Heijn/);
 assert.equal(noodrem(vorig,rij(60,"Jumbo","2026-12-29"),"2026-12-28",5),null);
 assert.equal(noodrem(vorig,[],t,60),null);
 assert.equal(noodrem(null,[],t),null);
+// reservekleuren
+const F=[{id:"1",price:80},{id:"2",price:75},{id:"3",price:70}];
+assert.equal(kiesPin({id:"1",reserve:["2","3"]},F).id,"1");
+assert.equal(kiesPin({id:"9",reserve:["2","3"]},F).id,"3");
+assert.equal(kiesPin({id:"9",reserve:["8"]},F),null);
+assert.equal(kiesPin({id:"9"},F),null);
 console.log("sync-proeven: alles goed");

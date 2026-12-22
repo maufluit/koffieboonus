@@ -171,6 +171,7 @@
     "nespresso": {
       "onze_keuze": {
         "id": "40346154987",
+        "reserve": ["43614025382"],
         "kenmerken": [
           "Espresso en lungo met 2 eigen knoppen",
           "In 25 seconden warm",
@@ -180,6 +181,7 @@
       },
       "goedkoopst": {
         "id": "44541561479",
+        "reserve": ["38707377486", "44568624529", "45070017266"],
         "kenmerken": [
           "Extra klein: past op elk aanrecht",
           "In 25 seconden warm",
@@ -189,6 +191,7 @@
       },
       "derde": {
         "id": "40127912925",
+        "reserve": ["45462836187"],
         "kenmerken": [
           "Cappuccino en latte met één druk op de knop, met verse melk",
           "7 soorten koffie",
@@ -200,6 +203,7 @@
     "senseo": {
       "onze_keuze": {
         "id": "43592463353",
+        "reserve": ["47190777970", "44271747628"],
         "kenmerken": [
           "Knop voor sterkere koffie",
           "Zet meteen koffie zodra hij warm is",
@@ -209,6 +213,7 @@
       },
       "goedkoopst": {
         "id": "42328574531",
+        "reserve": ["41991810131", "44268916112"],
         "kenmerken": [
           "Zet 2 kopjes tegelijk",
           "Werkt met gewone koffiepads uit de supermarkt",
@@ -220,6 +225,7 @@
     "dolce-gusto": {
       "onze_keuze": {
         "id": "40844631475",
+        "reserve": ["38707377485", "44937298872"],
         "kenmerken": [
           "XL-functie: een grote kop van 300 ml",
           "Stopt vanzelf als je kopje vol is",
@@ -229,6 +235,7 @@
       },
       "goedkoopst": {
         "id": "45758575717",
+        "reserve": ["45758575716"],
         "kenmerken": [
           "Klein: past in elke keuken",
           "Meer dan 30 dranken, ook chocolademelk en thee",
@@ -269,6 +276,7 @@
       },
       "goedkoopst": {
         "id": "40164347184",
+        "reserve": ["41517123792"],
         "kenmerken": [
           "Smal: neemt weinig ruimte in",
           "Zet 2 espresso's tegelijk",
@@ -278,6 +286,7 @@
       },
       "derde": {
         "id": "41937938124",
+        "reserve": ["44013054032"],
         "kenmerken": [
           "Schuimt melk vanzelf op in het kannetje",
           "Melktemperatuur en schuim in 3 standen",
