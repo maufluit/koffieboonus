@@ -7,7 +7,22 @@ const t="2026-12-22";
 // 1+1 / 2e halve prijs / 2+1
 assert.equal(dealOf({promotion_type:"one_plus_one",multi_buy_quantity:2,savings_percentage:25})[0],"2e halve prijs");
 assert.equal(dealOf({promotion_type:"one_plus_one",multi_buy_quantity:2,savings_percentage:50})[0],"1+1 gratis");
-assert.equal(dealOf({promotion_type:"one_plus_one",multi_buy_quantity:2})[0],"1+1 gratis");
+// zonder label en zonder percentage beloven we niets (22 dec: one_plus_one is een hele familie acties)
+assert.match(dealOf({promotion_type:"one_plus_one",multi_buy_quantity:2,price:4})[0],/check voorwaarden/);
+// label van de winkel gaat voor, als het percentage klopt
+const L=(txt,q,pct)=>dealOf({promotion_type:"one_plus_one",promotional_text:txt,multi_buy_quantity:q,savings_percentage:pct,price:4})[0];
+assert.equal(L("2e halve prijs",2,24.8),"2e halve prijs");
+assert.equal(L("2e Halve Prijs",2),"2e halve prijs");
+assert.equal(L("2de aan -50%",2,25),"2e halve prijs");
+assert.equal(L("1+1 gratis",2,50),"1+1 gratis");
+assert.equal(L("1 + 1 GRATIS",2,46),"1+1 gratis");
+assert.equal(L("2+1 gratis",3,33),"2+1 gratis");
+assert.match(L("1+1 gratis",2,25),/check voorwaarden/);
+assert.match(L("2+1 gratis",2,33),/check voorwaarden/);
+assert.equal(L("Bonuskaart actie",2,25),"2e halve prijs");
+assert.equal(L("11+1 gratis",2,50),"1+1 gratis");
+assert.equal(dealOf({promotional_keywords:["halve prijs"],savings_percentage:50,price:3})[0],"Nu voor €3,00");
+assert.equal(dealOf({promotional_keywords:["2e halve prijs"],savings_percentage:25,price:3})[0],"2e halve prijs");
 assert.equal(dealOf({promotion_type:"one_plus_one",multi_buy_quantity:3,savings_percentage:33})[0],"2+1 gratis");
 assert.match(dealOf({promotion_type:"one_plus_one",multi_buy_quantity:2,savings_percentage:12,price:4})[0],/check voorwaarden/);
 const aroma=mapItems(p({name:"Aroma Rood Koffiebonen 500 g",brand:"Douwe Egberts",price:9.99,original_price:9.99,savings_percentage:25,promotion_type:"one_plus_one",multi_buy_quantity:2}),t)[0];
