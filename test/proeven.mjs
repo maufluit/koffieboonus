@@ -1,5 +1,6 @@
 // Vaste proeven voor fouten die ooit live stonden. Draaien: node test/proeven.mjs
 import assert from "node:assert";
+import {kiesPin} from "../pins.mjs";
 import {dealOf,typeOf,mapItems,unitPrice} from "../sync.mjs";
 const p=o=>({retailer:"jumbo",is_promotional:true,promotion_status:"active",valid_until:"2099-01-01",base_product_id:"x",...o});
 const t="2026-12-22";
@@ -27,4 +28,10 @@ assert.equal(up("20 stuks 20 capsules").pp,0.5);
 assert.equal(unitPrice({name:"Koffiepads zak 16/36 pads",type:"Pads",reg:"€5",deal:"Nu voor €5,00"}),null);
 // één product, niet twee
 assert.equal(mapItems(p({name:"Verwenkoffie Lekker warm of koud 8 x 17.8 g",brand:"Douwe Egberts",price:3.49,original_price:3.49,savings_percentage:25,promotion_type:"one_plus_one",multi_buy_quantity:2}),t).length,1);
+// reservekleuren
+const F=[{id:"1",price:80},{id:"2",price:75},{id:"3",price:70}];
+assert.equal(kiesPin({id:"1",reserve:["2","3"]},F).id,"1");
+assert.equal(kiesPin({id:"9",reserve:["2","3"]},F).id,"3");
+assert.equal(kiesPin({id:"9",reserve:["8"]},F),null);
+assert.equal(kiesPin({id:"9"},F),null);
 console.log("sync-proeven: alles goed");
