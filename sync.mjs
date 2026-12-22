@@ -57,6 +57,7 @@ export function dealOf(p){
   const near=(v,m)=>pct==null||Math.abs(v-pct)<=m;
   if(t==="one_plus_one"&&(q===2||q===3)){
     const goed=q===3?near(33.3,4):near(50,5);
+    if(pct==null)mismatch.push(`${p.retailer}: ${p.brand||""} ${p.name} (${q} stuks, percentage onbekend, actie niet te controleren)`);
     if(goed)return q===3?["2+1 gratis",3]:["1+1 gratis",2];
     const w=`${p.retailer}: ${p.brand||""} ${p.name} (${q} stuks, ${Math.round(pct)}%)`;
     if(q===2&&near(25,3)){mismatch.push(w+" -> 2e halve prijs");return ["2e halve prijs",2]}

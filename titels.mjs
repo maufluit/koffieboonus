@@ -37,9 +37,11 @@ export function winkelTitel(p, list, max) {
 }
 
 // Actie die mensen letterlijk zoeken ('jumbo koffie 1+1 gratis'): alleen als die er deze week echt is.
+// 22 dec: de actie die voor de meeste producten geldt, met minstens 10% van de producten. Eén adventskalender met 1+1 maakte van Jumbo (53x 2e halve prijs) een '1+1 gratis'-titel.
 function actieVan(list) {
-  for (const a of ["1+1 gratis", "2+1 gratis", "2e halve prijs"]) if (list.some((d) => (d.deal || "").startsWith(a))) return a;
-  return "";
+  const n = (a) => list.filter((d) => (d.deal || "").startsWith(a)).length;
+  const [beste, aantal] = ["1+1 gratis", "2+1 gratis", "2e halve prijs"].map((a) => [a, n(a)]).sort((x, y) => y[1] - x[1])[0];
+  return aantal && aantal >= list.length * 0.1 ? beste : "";
 }
 // Melkdranken (2 cups per kopje) en chocolade tellen niet mee voor 'vanaf ... per cup' (zelfde regel als de rekenpagina).
 const MELK = /latte|cappuccino|macchiat|caf[eé] au lait|flat white|cortado|melk|mocha|chai|caramel|choco|nesquik|kitkat/i;
