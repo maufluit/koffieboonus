@@ -20,6 +20,10 @@ assert.equal(L("2+1 gratis",3,33),"2+1 gratis");
 assert.match(L("1+1 gratis",2,25),/check voorwaarden/);
 assert.match(L("2+1 gratis",2,33),/check voorwaarden/);
 assert.equal(L("Bonuskaart actie",2,25),"2e halve prijs");
+const K=(kw,q,pct)=>dealOf({promotion_type:"one_plus_one",promotional_keywords:kw,multi_buy_quantity:q,savings_percentage:pct,price:4})[0];
+assert.equal(K(["2e halve prijs"],2,24.8),"2e halve prijs");
+assert.equal(K(["1+1 gratis","bonus"],2,50),"1+1 gratis");
+assert.equal(K(["1+1 gratis","2+1 gratis"],2,50),"1+1 gratis"); // twee labels: het percentage beslist
 assert.equal(L("11+1 gratis",2,50),"1+1 gratis");
 assert.equal(dealOf({promotional_keywords:["halve prijs"],savings_percentage:50,price:3})[0],"Nu voor €3,00");
 assert.equal(dealOf({promotional_keywords:["2e halve prijs"],savings_percentage:25,price:3})[0],"2e halve prijs");
