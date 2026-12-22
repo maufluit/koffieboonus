@@ -10,6 +10,7 @@ import path from "node:path";
 import { GO_ON, goHref, adLink, adNotice, AD_CSS, partsOf, addGoLinks, addPartnerWinkel, writeGoPages, addPrivacyNote } from "./extra-paginas.mjs";
 import { nieuwsbriefMachine } from "./nieuwsbrief-blok.mjs";
 import { rmSoort } from "./roastmarket.mjs";
+import { feedbackClickJs } from "./feedback.mjs"; // klikken op partnerlinks tellen (ontbrak sinds 8 dec)
 // 8 dec (plan €1.000, akkoord Maurits): wie een volautomaat of pistonmachine kiest, heeft verse bonen nodig. Het Roastmarket-blok (bonen) staat op die
 // soortpagina's en de modelpagina's van die soorten, ná de supermarktlink en de zondagmail (eerst onze eigen koffieaanbiedingen). Geen feed = geen blok.
 const RM_SOORTEN = ["volautomaat", "pistonmachine"];
@@ -383,7 +384,7 @@ function page(tpl, { url, title, desc, trail, body, ld, script = "", noindex = f
   // 8 dec (vraag Maurits): op machinepagina's komen de machineprijzen van de winkel, niet van PrijsProfeet. PrijsProfeet levert alleen de koffieaanbiedingen
   // waarmee we de prijs per kopje rekenen. De bronregel onderaan zegt dat nu precies, zonder extra uitleg.
   const voet = footer.replace(/<span id="attr"[^>]*>[^<]*<a [^>]*>PrijsProfeet<\/a><\/span>/, `<span id="attr"> · Machineprijzen: ${esc(WINKEL)} · prijs per kopje met koffieaanbiedingen via <a href="https://www.prijsprofeet.nl">PrijsProfeet</a></span>`);
-  return `${top}<main><div class="wrap km">\n${crumbs}${body}\n</div></main>\n${voet}\n<script>\n${theme}\n${script}</script>\n</body>\n</html>\n`;
+  return `${top}<main><div class="wrap km">\n${crumbs}${body}\n</div></main>\n${voet}\n<script>\n${theme}\n${script}</script>\n${feedbackClickJs()}</body>\n</html>\n`;
 }
 
 function stats(deals) {

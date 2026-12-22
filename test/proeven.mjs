@@ -14,6 +14,9 @@ assert.equal(aroma.deal,"2e halve prijs");assert.equal(aroma.pp,14.985);
 // geen koffie
 assert.equal(mapItems(p({retailer:"lidl",name:"Platte oesters met mes 6 stuks",brand:"",price:6.99}),t).length,0);
 assert.equal(typeOf({name:"Caffè latte sachets"}),"Oploskoffie");
+assert.equal(mapItems(p({retailer:"albert_heijn",name:"Latte di bufala mozzarella",brand:"Galbani",price:3}),t).length,0);
+assert.equal(mapItems(p({retailer:"vomar",name:"Koffiesiropen",brand:"Monin",price:3}),t).length,0);
+assert.equal(unitPrice({name:"Verwenkoffie 8-10 stuks",type:"Oploskoffie",reg:"€3",deal:"Nu voor €3,00"}),null);
 // sterkte is geen aantal
 const up=n=>unitPrice({name:n,type:"Cups",reg:"€10,00",deal:"Nu voor €10,00"});
 assert.equal(up("Excellent Mocca Lungo 9 Capsules 20 Stuks 104 g").pp,0.5);

@@ -26,6 +26,8 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
+      - name: Vaste proeven (fouten die ooit live stonden; faalt er een, dan blijft de huidige site staan)
+        run: node test/proeven.mjs
       - name: Haal aanbiedingen op
         run: node sync.mjs
         env:

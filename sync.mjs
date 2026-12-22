@@ -5,7 +5,7 @@ const KEY=process.env.PRIJSPROFEET_API_KEY||"";
 const SHOPS={albert_heijn:"Albert Heijn",jumbo:"Jumbo",plus:"PLUS",dirk:"Dirk",dekamarkt:"DekaMarkt",hoogvliet:"Hoogvliet",poiesz:"Poiesz",vomar:"Vomar",aldi:"Aldi",lidl:"Lidl",ekoplaza:"Ekoplaza",coop:"Coop",gewoon_coop:"Coop",dagwinkel:"Dagwinkel",spar:"SPAR",boons_markt:"Boon's Markt",mcd:"MCD",nettorama:"Nettorama",boni:"Boni"};
 const COFFEE=/koffie|coffee|espresso|cappuccino|(?<!p)latte|macchiato|lungo|ristretto|nespresso|dolce gusto|senseo|mocca|mokka|decaf|café|cafe\b|starbucks|lavazza|illy|segafredo|l'or\b|nescafé?|douwe egberts|bialetti|melitta|kanis|perla|snelfilter|filtermaling/i;
 const BLOCK=/^(absolut|smirnoff|bacardi|baileys|pickwick|pukka|lipton|twinings|teekanne|ariel|dreft|glade|lenor|sun|lucovitaal|persil|robijn|ajax|finish|calgon|vanish|febreze|ambi pur|bref|domestos|andrelon|andrélon|nivea|nivea for men|nivea men|dove|axe|rexona|sanex|becel|hg|rio mare|hertog|ola|de kuyper|chikko not coffee|chikko|streeckgenoten)$/i;
-const SKIP=/\b(earl grey|thee|tea|rooibos|koffiemelk|koffiecreamer|creamer|voor in de koffie|matcha|chai|deodorant|deo|anti-?transpirant|douche\w*|shampoo|bodylotion|bodywash|parfum|eau de \w+|geurkaars\w*|kaars(en)?|reinig\w*|koffiefilters?|filterzakjes|koek(je|jes)?|broodje|wasmiddel|wasverzachter|vaatwas\w*|afwas\w*|allesreiniger|luchtverfrisser|toiletreiniger|tabletten|vitamine\w*|supplement\w*|ontkalk\w*|reiniger|mokken?|glas|glazen?|servies|apparaat|machine|bonbons?|snoep|chocolade|repen|reep|kaas|yoghurt|kwark|vla|pudding|cake|taart|likeur|bier|wijn|roomijs|ijsjes?|ijssalon|ice ?bars?|stroopwafels?|speculaaslatte|sukerlatte|brownies?|espresso martini|cocktail|golden milk|curcuma|kurkuma|koffievervanger|koffiealternatief|yannoh|cichorei|graankoffie|espressokopjes|koffiekopjes|passata|tomaten|chocoladeletters?|viennois|geurstokjes)\b/i;
+const SKIP=/\b(earl grey|thee|tea|rooibos|koffiemelk|koffiecreamer|creamer|voor in de koffie|matcha|chai|deodorant|deo|anti-?transpirant|douche\w*|shampoo|bodylotion|bodywash|parfum|eau de \w+|geurkaars\w*|kaars(en)?|reinig\w*|koffiefilters?|filterzakjes|koek(je|jes)?|broodje|wasmiddel|wasverzachter|vaatwas\w*|afwas\w*|allesreiniger|luchtverfrisser|toiletreiniger|tabletten|vitamine\w*|supplement\w*|ontkalk\w*|oesters?|galbani|bufala|mozzarella|burrata|siroop|siropen|koffiesiro\w*|reiniger|mokken?|glas|glazen?|servies|apparaat|machine|bonbons?|snoep|chocolade|repen|reep|kaas|yoghurt|kwark|vla|pudding|cake|taart|likeur|bier|wijn|roomijs|ijsjes?|ijssalon|ice ?bars?|stroopwafels?|speculaaslatte|sukerlatte|brownies?|espresso martini|cocktail|golden milk|curcuma|kurkuma|koffievervanger|koffiealternatief|yannoh|cichorei|graankoffie|espressokopjes|koffiekopjes|passata|tomaten|chocoladeletters?|viennois|geurstokjes)\b/i;
 const DAYS=["zo","ma","di","wo","do","vr","za"],MON=["jan","feb","mrt","apr","mei","jun","jul","aug","sep","okt","nov","dec"];
 const E=n=>"€"+Number(n).toFixed(2).replace(".",",");
 const safeUrl=u=>{try{const x=new URL(u);return x.protocol==="https:"?x.href:""}catch{return ""}};
@@ -19,7 +19,7 @@ export function typeOf(p){
   if(/concentrate|ijskoffie|\bice\b|iced|chilled|frappuccino|frappe|doubleshot|warm of koud/.test(s))return "IJskoffie & koffiedrank";
   if(/bonen|beans|boontjes|grani\b/.test(s))return "Bonen";
   if(/maling|gemalen|filterkoffie|snelfilter|\bfilter\b/.test(s))return "Gemalen koffie";
-  if(/l['’]?or\b.*destination/.test(b+" "+s))return "Cups";
+  if(/l['’]?or\b.*destination/.test(b+" "+s))return /\b([3-9]\d\d|1000)\s?g\b|\bkg\b/.test(s+" "+q)?"Bonen":"Cups"; // 450 g zijn geen cups (22 dec)
   if(p.unit==="L"||/\bml\b/.test(q))return "IJskoffie & koffiedrank";
   if(/starbucks/.test(b+" "+s)&&/latte|macchiato|cappuccino/.test(s))return /\d\s?g\b/.test(q)?"Cups":"IJskoffie & koffiedrank";
   if(/espresso|lungo|ristretto|decaf/.test(s)&&/stuks?/.test(s+" "+q))return "Cups";
@@ -132,6 +132,7 @@ export function unitPrice(o){
   else if((m=raw.match(/^(\d+) voor €([\d,]+)/)))price=numS(m[2])/+m[1];
   if(!(price>0))return null;
   // "zak 450/500 gram": twee verpakkingen in één regel, dus de maat is niet zeker en we rekenen niets uit.
+  if(/\d-\d+\s?(pads?|cups?|capsules?|stuks?|st|ml|cl|gr|gram|g)(?![a-z])/i.test(o.name||""))return null; // "8-10 stuks", "220-250 ml": maat niet zeker
   // Ook "zak 16/36 pads" (22 dec).
   if(/\d\s?\/\s?\d+(?:[.,]\d+)?\s?(kg|gr|gram|g|ml|cl|l|liter|stuks?|pads?|cups?|capsules?|koffiepads?|koffiecups?)(?![a-z])/i.test(o.name||""))return null;
   // "pak 16 of 36 stuks", "220 ml of 250 ml": je mag kiezen, dus de maat is niet zeker (fout gevonden 25 nov: SPAR-pads € 0,139 per pad door 16+36).
