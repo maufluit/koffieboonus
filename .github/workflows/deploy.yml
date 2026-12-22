@@ -1,6 +1,9 @@
 name: Aanbiedingen ophalen en site publiceren
 on:
   schedule:
+    # Drie starttijden (UTC) als vangnet: GitHub vertraagt geplande runs soms uren (22 dec, akkoord Maurits).
+    - cron: "13 3 * * *"
+    - cron: "47 3 * * *"
     - cron: "30 4 * * *"
   workflow_dispatch:
   push:
