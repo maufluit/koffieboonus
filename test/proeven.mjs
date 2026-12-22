@@ -20,6 +20,10 @@ assert.equal(L("2+1 gratis",3,33),"2+1 gratis");
 assert.match(L("1+1 gratis",2,25),/check voorwaarden/);
 assert.match(L("2+1 gratis",2,33),/check voorwaarden/);
 assert.equal(L("Bonuskaart actie",2,25),"2e halve prijs");
+const K=(kw,q,pct)=>dealOf({promotion_type:"one_plus_one",promotional_keywords:kw,multi_buy_quantity:q,savings_percentage:pct,price:4})[0];
+assert.equal(K(["2e halve prijs"],2,24.8),"2e halve prijs");
+assert.equal(K(["1+1 gratis","bonus"],2,50),"1+1 gratis");
+assert.equal(K(["1+1 gratis","2+1 gratis"],2,50),"1+1 gratis"); // twee labels: het percentage beslist
 assert.equal(L("11+1 gratis",2,50),"1+1 gratis");
 assert.equal(dealOf({promotional_keywords:["halve prijs"],savings_percentage:50,price:3})[0],"Nu voor €3,00");
 assert.equal(dealOf({promotional_keywords:["2e halve prijs"],savings_percentage:25,price:3})[0],"2e halve prijs");
@@ -58,4 +62,8 @@ assert.equal(kiesPin({id:"1",reserve:["2","3"]},F).id,"1");
 assert.equal(kiesPin({id:"9",reserve:["2","3"]},F).id,"3");
 assert.equal(kiesPin({id:"9",reserve:["8"]},F),null);
 assert.equal(kiesPin({id:"9"},F),null);
+// deals.json is openbaar en mag (PrijsProfeet, 22 dec) zolang er alleen in staat wat we tonen: geen EAN, geen geschiedenis.
+const MAG=new Set("id pct qty shop brand type name reg deal until end pp pu nodisc url next from fromTxt online store sys compat gok vertuo noprice".split(" "));
+const vol=mapItems(p({name:"Aroma Rood Koffiebonen 500 g",brand:"Douwe Egberts",price:9.99,original_price:12.99,savings_percentage:23,ean:"8711000000000",image_url:"x",loyalty_price:1,score:1,extracted_at:"x"}),t)[0];
+assert.deepEqual(Object.keys(vol).filter(k=>!MAG.has(k)),[]);
 console.log("sync-proeven: alles goed");
