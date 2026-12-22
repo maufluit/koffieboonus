@@ -272,8 +272,10 @@ async function main(){
   const today=new Date().toISOString().slice(0,10);
   const searches=[{category:"koffie-thee"},...["koffie","espresso","capsules","koffiecups","koffiepads","nespresso","dolce gusto","senseo","ijskoffie","starbucks","oploskoffie","cappuccino","latte"].map(q=>({q}))];
   const seen=new Map(),skipped=new Set();let raw=0;
+  const opp={n:0,tekst:0,velden:new Set(),vb:new Set()}; // komt het winkellabel (promotional_text) echt mee? Een stille 0 valt anders niet op.
   for(const s of searches){
     const items=await fetchAll(s);raw+=items.length;
+    for(const p of items)if(p.promotion_type==="one_plus_one"){opp.n++;for(const k of Object.keys(p))opp.velden.add(k);const t=p.promotional_text;if(t){opp.tekst++;opp.vb.add(String(t).slice(0,60))}}
     for(const p of items){const ms=mapItems(p,today);if(ms.length){for(const m of ms){const k=m.id+(m.next?"n":"");if(!seen.has(k))seen.set(k,m)}}else if(p.is_promotional&&COFFEE.test(p.name||"")&&!SKIP.test(p.name||""))skipped.add(`${p.retailer}: ${p.name} (${p.savings_percentage}%, ${p.promotion_status}, vanaf ${p.valid_from})`)}
     await sleep(600);
   }
@@ -338,7 +340,7 @@ async function main(){
   // Met de namen van de overgeslagen producten (max 5 per winkel), zodat te zien is of het filter te streng is of de korting te klein.
   if(missing.length){const msg="Geen aanbiedingen van: "+missing.map(n=>{const l=skippedBy[n]||[];return `${n} (overgeslagen koffieproducten: ${l.length}${l.length?": "+l.slice(0,5).join("; "):""})`}).join(" | ");console.log(msg);if(process.env.GITHUB_ACTIONS)console.log("::warning title=Supermarkt ontbreekt::"+msg)}
   if(unknownShops.size){const msg="Onbekende winkel overgeslagen (niet op de site): "+[...unknownShops].map(([r,n])=>`${r} (${n} koffieproduct${n===1?"":"en"})`).join(", ");console.log(msg);if(process.env.GITHUB_ACTIONS)console.log("::warning title=Onbekende winkel::"+msg)}
-  console.log("Label van de winkel gebruikt:",JSON.stringify(labels));
+  console.log(`Label van de winkel gebruikt: ${JSON.stringify(labels)}; ${opp.tekst} van ${opp.n} koop-meer-acties hebben promotional_text. Voorbeelden: ${[...opp.vb].slice(0,12).join(" | ")||"geen"}. Velden: ${[...opp.velden].sort().join(", ")}`);
   if(mismatch.length)console.log(`Actie in de bron past niet bij het percentage (${new Set(mismatch).size}):\n`+[...new Set(mismatch)].slice(0,40).join("\n"));
   if(wild.length){console.log("Onwaarschijnlijke prijs, niet getoond:\n"+wild.join("\n"));if(process.env.GITHUB_ACTIONS)console.log("::warning title=Onwaarschijnlijke prijs::"+wild.join(" | "))}
   console.log("Overgeslagen (eerste 30):\n"+[...skipped].slice(0,30).join("\n"));
