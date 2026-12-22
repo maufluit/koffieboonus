@@ -53,4 +53,8 @@ assert.equal(kiesPin({id:"1",reserve:["2","3"]},F).id,"1");
 assert.equal(kiesPin({id:"9",reserve:["2","3"]},F).id,"3");
 assert.equal(kiesPin({id:"9",reserve:["8"]},F),null);
 assert.equal(kiesPin({id:"9"},F),null);
+// deals.json is openbaar en mag (PrijsProfeet, 22 dec) zolang er alleen in staat wat we tonen: geen EAN, geen geschiedenis.
+const MAG=new Set("id pct qty shop brand type name reg deal until end pp pu nodisc url next from fromTxt online store sys compat gok vertuo noprice".split(" "));
+const vol=mapItems(p({name:"Aroma Rood Koffiebonen 500 g",brand:"Douwe Egberts",price:9.99,original_price:12.99,savings_percentage:23,ean:"8711000000000",image_url:"x",loyalty_price:1,score:1,extracted_at:"x"}),t)[0];
+assert.deepEqual(Object.keys(vol).filter(k=>!MAG.has(k)),[]);
 console.log("sync-proeven: alles goed");
