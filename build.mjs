@@ -12,6 +12,8 @@ import { NU, isCombo, nudgeInject } from "./nudge.mjs";
 import { winkelTitel } from "./titels.mjs"; // titels.json: winkelnaam vooraan + goedkoopste per kilo. Uit = site ongewijzigd. // nudging (nudge.json). Uit = site ongewijzigd.
 import { BN, VINDBAAR, PROEF, brandNote, autoShopHead } from "./bijna.mjs"; // bijna op pagina 1 (bijna.json). Uit = site ongewijzigd.
 import { KS, KANS_LEEG, kansTitel, kansLeegDesc, kansVraag, kansLinkAanbieding, kansCheap } from "./kansen.mjs"; // kansenlijst kleine zoektermen (kansen.json, 1 dec). Uit = site ongewijzigd.
+import { PK, PK_PAGINAS, pakketInject, pakketMap, merkVoor, later } from "./pakket.mjs"; // verbeterpakket (pakket.json). Uit = site ongewijzigd.
+for (const u of PK_PAGINAS) KANS_LEEG.add(u); // pagina's met bewezen vraag: zelfde aanpak als leeg_paginas
 for (const u of KANS_LEEG) { VINDBAAR.add(u); PROEF.add(u); } // kansen.json "leeg_vindbaar": zelfde aanpak als de proef van 24 nov
 import { ZT, HEAD_TERMS, headOf as headOf0 } from "./zoektermen.mjs"; // grote zoektermen (zoektermen.json). Uit = site ongewijzigd.
 import { gemakInject, writeManifest } from "./gemak.mjs";
@@ -40,6 +42,7 @@ tpl = ontwerpInject(tpl); // ontwerp.json: stijl, Ook bekijken inklappen, voette
 if (ZT.paginas) tpl = tpl.replace("</style>", () => ".zt{margin:28px 0 0}.zt h2{font-size:20px;color:var(--title);margin:0 0 8px}.zt h3{font-size:16px;color:var(--title);margin:16px 0 4px}.zt p{margin:0 0 8px;max-width:70ch}.ztwrap{overflow-x:auto}.zttab{border-collapse:separate;border-spacing:0;width:100%;max-width:720px;background:var(--card);border:1px solid var(--line);border-radius:12px;font-size:15px}.zttab th,.zttab td{padding:8px 12px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}.zttab th:first-child{text-align:left;white-space:normal}.zttab thead th{font-size:13px;color:var(--mute);font-weight:600}.zttab tbody tr:last-child th,.zttab tbody tr:last-child td{border-bottom:0}.zttab a{color:var(--ink);font-weight:600}@media (max-width:480px){.zttab th,.zttab td{padding:8px 7px}.zttab thead th{white-space:normal}}</style>");
 if (NU.goedkoopste) tpl = tpl.replace("</style>", () => ".hublist{margin:8px 0 0;padding-left:20px}.hublist li{margin:2px 0}.hublist a{color:var(--ink);font-weight:600}.hubsec{scroll-margin-top:12px}</style>");
 if (BN.systemen || BN.vindbaar) tpl = tpl.replace("</style>", () => ".sysline{margin:10px 0 0;max-width:70ch}.sysline a{color:var(--ink);font-weight:600}.hubsec.nxt{margin-top:24px}</style>");
+tpl = pakketInject(tpl); // pakket.json: na alle andere aanpassingen van het sjabloon
 const today = new Date().toISOString().slice(0, 10);
 const updated = (raw.updated || today).slice(0, 10);
 const deals = raw.deals.filter(d => (!d.end || d.end >= today) && !(d.next && d.from > today));
@@ -55,13 +58,13 @@ const TYPES = ["Bonen", "Gemalen koffie", "Cups", "Pads", "Oploskoffie", "IJskof
 const TYPE_SLUG = { Bonen: "koffiebonen", "Gemalen koffie": "gemalen-koffie", Cups: "cups", Pads: "pads", Oploskoffie: "oploskoffie", "IJskoffie & koffiedrank": "ijskoffie" };
 const TYPE_WORD = { Bonen: "koffiebonen", "Gemalen koffie": "gemalen koffie", Cups: "koffiecups", Pads: "koffiepads", Oploskoffie: "oploskoffie", "IJskoffie & koffiedrank": "ijskoffie" };
 const SYS_DEFAULT = { "Dolce Gusto": "cups", Nespresso: "cups", Senseo: "pads" };
-const MIN_BRAND_DEALS = 3; // overige merken krijgen pas een pagina vanaf zoveel aanbiedingen
+const MIN_BRAND_DEALS = PK.vanaf1 ? 1 : 3; // overige merken krijgen pas een pagina vanaf zoveel aanbiedingen
 const MIN_COMBO_DEALS = 1; // combinaties vanaf 1 aanbieding (wens Maurits 26 nov; was 2)
 
 const slug = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/&/g, "en").replace(/['’]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const cap = s => /^ij/i.test(s) ? "IJ" + s.slice(2) : s.charAt(0).toUpperCase() + s.slice(1);
-const low = s => s.charAt(0).toLowerCase() + s.slice(1);
+const low = s => /^IJ/.test(s) ? "ij" + s.slice(2) : s.charAt(0).toLowerCase() + s.slice(1);
 const nl = n => String(n);
 const dateNL = iso => new Date(iso + "T12:00:00Z").toLocaleDateString("nl-NL", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 const js = v => JSON.stringify(v).replace(/</g, "\\u003c"); // JSON veilig binnen <script>
@@ -103,6 +106,7 @@ const dealsFor = p => deals.filter(d => match(d, p));
 const urlOf = p => "/" + [p.brand ? slugOf("brand", p.brand) : p.sys ? slugOf("sys", p.sys) : null, p.type ? slugOf("type", p.type) : null, p.shop ? slugOf("shop", p.shop) : null].filter(Boolean).join("/") + (Object.keys(p).length ? "/" : "");
 const keyOf = p => urlOf(p);
 
+const DUBBEL = new Map(); // pakket.json "vanaf_1": adres met precies dezelfde aanbiedingen -> bredere pagina (doorsturen in plaats van "bestaat niet")
 const pages = new Map(); // url -> {p, list}
 const seenSets = new Map(); // welke aanbiedingen staan al op een pagina? (tegen bijna-dubbele pagina's)
 const setKey = p => deals.map((d, i) => match(d, p) ? i : -1).filter(i => i >= 0).join(",");
@@ -118,9 +122,9 @@ function add(p) {
     // Uitzondering (wens Maurits 26 nov): systeem + supermarkt (bijv. /dolce-gusto/jumbo/) komt er altijd, ook als
     // een merkpagina dezelfde aanbiedingen heeft (alle Dolce Gusto bij Jumbo is nu Nescafé): zo zoeken mensen ernaar.
     const k = setKey(p);
-    if (seenSets.has(k) && !(p.sys && p.shop && dims === 2)) return; // niet systeem + soort: /dolce-gusto/cups/ is gelijk aan /dolce-gusto/
+    if (seenSets.has(k) && !(p.sys && p.shop && dims === 2)) { if (PK.vanaf1) DUBBEL.set(u, seenSets.get(k)); return; } // niet systeem + soort: /dolce-gusto/cups/ is gelijk aan /dolce-gusto/
     seenSets.set(k, u);
-  } else if (list.length) seenSets.set(setKey(p), seenSets.get(setKey(p)) || u);
+  } else if (list.length && !(PK.vanaf1 && p.brand && list.length < 3)) seenSets.set(setKey(p), seenSets.get(setKey(p)) || u);
   pages.set(u, { p, list, indexable: dims === 0 || (dims === 1 ? list.length >= 1 : true) });
 }
 add({});
@@ -293,7 +297,7 @@ function listHtml(list, o = {}) {
     const price = d.noprice || d.nodisc ? "" : mm ? `<div class="pnow mk">${mm.q} voor ${eur(mm.t)} <s class="reg">${eur(mm.q * mm.r)}</s></div>` : priceType ? `<div class="pnow">${esc(nowS(d))} <s class="reg">${esc(d.reg)}</s></div>` : `<span class="reg">${esc(d.reg)}</span>`;
     const badge = d.noprice ? d.deal : d.nodisc ? d.deal.replace(/^Nu voor/, "Actieprijs") : priceType ? `${d.pct}% korting` : mech(d);
     const note = d.noprice ? `<div class="meta sub">Prijs onbekend, check de winkel</div>` : d.nodisc ? `<div class="meta sub">Normale prijs onbekend</div>` : "";
-    return `<div class="row" data-k="${esc(d.id + "~" + d.shop)}"><div class="name">${o.rank ? `<span class="rk">${i + 1}.</span> ` : ""}${esc(d.name)}<div class="meta bt">${esc(d.brand)} · ${esc(d.type)}</div>${NU.label && tagS(d, o) ? `<div class="tags">${tagS(d, o)}</div>` : ""}</div><div class="who"><div class="shop">${chip(d.shop)}<span class="wd"> · ${esc(d.until)}</span>${NU.label ? "" : tagS(d, o)}</div></div><div class="act"><span class="deal">${esc(badge)}</span><div class="meta">${esc(d.until)}</div></div><div class="pr">${price}${d.pp!=null?`<div class="meta ppu">${eur(d.pp)} per ${d.pu}</div>`:""}${note}</div>${d.url ? `<div class="gocell"><a class="go" href="${esc(d.url)}" target="_blank" rel="sponsored nofollow noopener" aria-label="Bekijk bij ${esc(d.shop)}" data-w="${esc(d.shop)}">Bekijk<span class="gs"> bij ${esc(d.shop)}</span> ›</a></div>` : `<div class="gocell"></div>`}</div>`;
+    return `<div class="row" data-k="${esc(d.id + "~" + d.shop)}"><div class="name">${o.rank ? `<span class="rk">${i + 1}.</span> ` : ""}${merkVoor(d)}${esc(d.name)}<div class="meta bt">${esc(d.brand)} · ${esc(d.type)}</div>${NU.label && tagS(d, o) ? `<div class="tags">${tagS(d, o)}</div>` : ""}</div><div class="who"><div class="shop">${chip(d.shop)}<span class="wd"> · ${esc(d.until)}</span>${NU.label ? "" : tagS(d, o)}</div></div><div class="act"><span class="deal">${esc(badge)}</span><div class="meta">${esc(d.until)}</div></div><div class="pr">${price}${d.pp!=null?`<div class="meta ppu">${eur(d.pp)} per ${d.pu}</div>`:""}${note}</div>${d.url ? `<div class="gocell"><a class="go" href="${esc(d.url)}" target="_blank" rel="sponsored nofollow noopener" aria-label="Bekijk bij ${esc(d.shop)}" data-w="${esc(d.shop)}">Bekijk<span class="gs"> bij ${esc(d.shop)}</span> ›</a></div>` : `<div class="gocell"></div>`}</div>`;
   }).join("");
 }
 
@@ -351,7 +355,7 @@ function relatedHtml(url, p) {
   for (const [title, items] of ext) { const li = items.filter(Boolean).join(""); if (li) groups.push(`<div class="grp"><h3>${title}</h3><ul class="links">${li}</ul></div>`); }
   // breder zoeken: één onderdeel weglaten
   const wider = [];
-  for (const k of ["shop", "type", "brand", "sys"]) if (p[k] && Object.keys(p).length >= 1) { const q = { ...p }; delete q[k]; const t = Object.keys(q).length ? labelOf(q) : "Alle koffie-aanbiedingen"; wider.push(`<li><a href="${urlOf(q)}">${esc(t)}</a></li>`); }
+  for (const k of ["shop", "type", "brand", "sys"]) if (p[k] && Object.keys(p).length >= 1) { const q = { ...p }; delete q[k]; const t = PK.pads && urlOf(q) === "/pads/" ? "Koffiepads aanbieding" : Object.keys(q).length ? labelOf(q) : "Alle koffie-aanbiedingen"; wider.push(`<li><a href="${urlOf(q)}">${esc(t)}</a></li>`); }
   if (wider.length) groups.push(`<div class="grp"><h3>Breder zoeken</h3><ul class="links">${wider.join("")}</ul></div>`);
   const cg = cheapLinks(p);
   if (cg) groups.unshift(cg);
@@ -532,6 +536,10 @@ function render(url, pg) {
       }
     }
   }
+  if (PK.pads && url === "/pads/" && n) { // pakket.json "pads": prijs per pad en winkels in plaats van een ruwe productnaam
+    const pads = list.filter(d => d.pp != null && d.pu === "pad" && !isCombo(d)).sort((a, b) => a.pp - b.pp)[0];
+    if (pads) desc = `Koffiepads in de aanbieding deze week: vanaf ${eur(pads.pp)} per pad bij ${pads.shop}. Vergelijk ${plural(n, "aanbieding", "aanbiedingen")} van ${plural(shopsN, "supermarkt", "supermarkten")}${max ? `, tot ${max}% korting` : ""}.`;
+  }
   if (pg._wdesc) desc = pg._wdesc;
   if (!home && !n) { const kd = kansLeegDesc({ url, sl }); if (kd) desc = kd; } // kansen.json "leeg_vindbaar"
   if (n) {
@@ -574,6 +582,7 @@ function render(url, pg) {
   const crumbHtml = home ? "" : `<nav class="crumbs" aria-label="Kruimelpad">${trail.map((t, i) => i < trail.length - 1 ? `<a href="${t.url}">${esc(t.name)}</a>` : `<span aria-current="page">${esc(t.name)}</span>`).join(" › ")}</nav>`;
   let extra = "";
   { const h = NU.sprong && ZT.paginas && n ? headOf(p) : null; if (h) extra += `<p class="jump"><a href="#overzicht">${h.by === "type" ? "Overzicht per soort" : "Overzicht per supermarkt"} ↓</a></p>`; } // nudge.json "sprong"
+  if (PK.pads && url === "/senseo/" && pages.get("/pads/")?.list.length) extra += `<p class="jump"><a href="/pads/">Koffiepads aanbieding: alle merken</a> ›</p>`;
   if (n) extra += kansLinkAanbieding(url, cheapPages.get("/goedkoopste-dolce-gusto-cups/")?.indexable); // kansen.json "kruislinks"
   if (NU.nubij && n && p.brand && Object.keys(p).length === 1 && !headOf(p)) { // nudge.json "nubij"
     const parts = counts(list, "shop").map(([s, c]) => { const u = urlOf({ ...p, shop: s }), pg2 = pages.get(u); return `${pg2 && pg2.indexable && pg2.list.length ? `<a href="${u}">${esc(s)}</a>` : esc(s)} (${c})`; });
@@ -589,6 +598,13 @@ function render(url, pg) {
       altHtml = `<section class="hubsec alt"><h2>${esc(head2)}</h2>${listHtml(alt.list, { limit: 6 })}<p><a href="${alt.u}">${alt.u === "/" ? "Bekijk alle koffie-aanbiedingen" : `Bekijk alle ${alt.list.length} aanbiedingen voor ${esc(what ? ((alt.q.brand || alt.q.sys) ? what : low(what)) : "koffie")}`} ›</a></p></section>`;
     }
   }
+  if (PK.vanaf1 && n && n <= 2 && !home) { // pakket.json "vanaf_1": bij 1 of 2 aanbiedingen meteen laten zien wat er nog meer is
+    const alt = alternativesOf(p, list[0].type), meer = alt ? alt.list.filter(d => !list.includes(d)) : [];
+    if (meer.length) {
+      const what = Object.keys(alt.q).length ? ((alt.q.brand || alt.q.sys) ? labelOf(alt.q) : low(labelOf(alt.q))) : "alle koffie";
+      altHtml = `<section class="hubsec alt"><h2>Meer in de aanbieding: ${esc(what)}</h2>${listHtml(meer, { limit: 6 })}<p><a href="${alt.u}">${alt.u === "/" ? "Bekijk alle koffie-aanbiedingen" : `Bekijk alle ${alt.list.length} aanbiedingen voor ${esc(what)}`} ›</a></p></section>`;
+    }
+  }
   if (nxt.length) altHtml = `<section class="hubsec nxt"><h2>${esc(cap(nxt[0].fromTxt || "Volgende week"))}: ${esc((p.brand || p.sys) ? Label : low(Label))}</h2>${listHtml(nxt.map(d => ({ ...d, until: d.fromTxt || d.until })), { limit: 8 })}</section>` + altHtml;
   if (proefLeeg && altHtml) { top_ += altHtml; altHtml = ""; } // proef: alternatieven direct onder de kop, boven de filters
   let rmHtml = ""; // bijna.json "verrijken": Roastmarket alleen op lege bonen-/gemalen-pagina's, onder de alternatieven (advertentie)
@@ -602,7 +618,7 @@ function render(url, pg) {
   const bottom = kmBack(url, deals) + altHtml + vergelijkHtml(p, vg) + feitenHtml(p) + rmHtml + ztBlocks(p, list) + relatedHtml(url, p) + `<section class="faq"><h2>Veelgestelde vragen</h2>${faq.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join("")}</section>`;
   const preset = { brand: p.brand ? [p.brand] : [], sys: p.sys ? [p.sys] : [], type: p.type ? [p.type] : [], shop: p.shop ? [p.shop] : [] };
   const presetJs = `<script>window.PRESET=${js(preset)};window.PLABEL=${home ? "null" : js(Label)};window.STATIC=${n ? "true" : "false"};</script>`;
-  const body = n ? listHtml(list) : `<div class="empty"><strong>Nu geen aanbiedingen</strong> voor ${esc(sl)}.<br>Zodra er weer een is, staat die hier. Hieronder vind je vergelijkbare aanbiedingen.</div>`;
+  const body = n ? listHtml(list, home && PK.gewoon ? { sort: (a, b) => later(a) - later(b) || b.pct - a.pct } : {}) : `<div class="empty"><strong>Nu geen aanbiedingen</strong> voor ${esc(sl)}.<br>Zodra er weer een is, staat die hier. Hieronder vind je vergelijkbare aanbiedingen.</div>`;
   const html = (rmCss ? tpl.replace("</style>", () => rmCss + "</style>") : tpl)
     .replace("{{HEAD}}", () => head)
     .replace("{{PRESETJS}}", () => presetJs)
@@ -658,7 +674,7 @@ function renderCheap(url, { c, list, ranked, indexable }) {
   // Ook bekijken: de gewone pagina, de andere "goedkoopste"-pagina's en de startpagina
   const items = [];
   const plain = pages.get(urlOf(c.f));
-  if (plain && plain.list.length) items.push(`<li><a href="${urlOf(c.f)}">Alle ${esc(low(labelOf(c.f)))} in de aanbieding</a> <span class="meta">(${plain.list.length})</span></li>`);
+  if (plain && plain.list.length) items.push(`<li><a href="${urlOf(c.f)}">${PK.pads && urlOf(c.f) === "/pads/" ? "Koffiepads aanbieding" : `Alle ${esc(low(labelOf(c.f)))} in de aanbieding`}</a> <span class="meta">(${plain.list.length})</span></li>`);
   for (const [u2, g] of cheapPages) if (u2 !== url && g.indexable) items.push(`<li><a href="${u2}">Goedkoopste ${esc(g.c.word)}</a></li>`);
   if (hubIndexable) items.push(`<li><a href="${HUB_URL}">Goedkoopste koffie: overzicht per soort</a></li>`);
   { const mk = mkLinkItem(deals); if (mk) items.push(mk); } // groei.json "meerkoop"
@@ -763,7 +779,7 @@ if (hubSections.length) {
   const mod = track(HUB_URL, hubSections.flatMap(g => g.ranked.slice(0, 3)), null, hubIndexable);
   if (hubIndexable) sitemap.push(`  <url><loc>${SITE}${HUB_URL}</loc><lastmod>${mod}</lastmod></url>`);
 }
-{ const mk = writeMeerkoop(OUT, tpl, { deals, updated, dateNL, listHtml, nameOf, cheapPages, hubIndexable, HUB_URL });
+{ const mk = writeMeerkoop(OUT, tpl, { deals, updated, dateNL, listHtml, nameOf, cheapPages, hubIndexable, HUB_URL, js });
   if (mk) { const mod = track(MK_URL, mk.list, null, mk.indexable); if (mk.indexable) sitemap.push(`  <url><loc>${SITE}${MK_URL}</loc><lastmod>${mod}</lastmod></url>`); } }
 { const bfList = writeBlackFriday(OUT, tpl, { deals, updated, listHtml, eur, nameOf, mech, hubSections, cheapPages, HUB_URL, hubIndexable, pages, urlOf, labelOf, popular: ztPopular("/black-friday-koffie/"), rm: rmBlackFriday(), km: kmBlackFriday() });
   if (bfList) sitemap.push(`  <url><loc>${SITE}${BF_URL}</loc><lastmod>${track(BF_URL, bfList, null, true)}</lastmod></url>`); }
@@ -777,6 +793,12 @@ if (hubSections.length) {
     console.log(`Cafeïnevrije koffiebonen: ${db.list.length} aanbiedingen nu (altijd in Google, alternatieven als er geen zijn)`); } }
 { const rp = writeRekenpagina(OUT, tpl, { deals, updated, dateNL, nameOf, SITE, shopsN: new Set(deals.map(d => d.shop)).size }); // rekenpagina.json
   if (rp) { const mod = track(RP_URL, rp.list, null, rp.indexable); if (rp.indexable) sitemap.push(`  <url><loc>${SITE}${RP_URL}</loc><lastmod>${mod}</lastmod></url>`); } }
+// pakket.json "vanaf_1": een combinatie met precies dezelfde aanbiedingen als een bredere pagina krijgt geen eigen pagina, maar stuurt door (niet in de sitemap).
+{ let dn = 0; for (const [van, naar] of DUBBEL) {
+  if (fs.existsSync(path.join(OUT, van, "index.html")) || !fs.existsSync(path.join(OUT, naar, "index.html"))) continue;
+  fs.mkdirSync(path.join(OUT, van), { recursive: true });
+  fs.writeFileSync(path.join(OUT, van, "index.html"), `<!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><link rel="canonical" href="${SITE}${naar}"><meta http-equiv="refresh" content="0;url=${naar}"><title>Doorsturen | Koffieboonus</title></head><body><p><a href="${naar}">Ga naar de pagina</a></p></body></html>`); dn++;
+} if (dn) console.log(`Dubbele adressen doorgestuurd: ${dn}`); }
 // doorsturen.json (13 dec): vaste doorstuuradressen voor links in verstuurde zondagmails. Een echte pagina wint altijd.
 try { for (const [van, naar] of Object.entries(JSON.parse(fs.readFileSync("doorsturen.json", "utf8")).adressen || {})) {
   if (!/^\/[a-z0-9\-/]+\/$/.test(van) || !/^\/[a-z0-9\-/]*$/.test(naar) || fs.existsSync(path.join(OUT, van, "index.html"))) continue;
@@ -799,6 +821,7 @@ if (OW) { // ontwerp.json: 404 in de huisstijl (logo, voettekst, knoppen naar po
   const head = `<title>Pagina niet gevonden | Koffieboonus</title><meta name="robots" content="noindex">`;
   fs.writeFileSync(path.join(OUT, "404.html"), `${start.replace("{{HEAD}}", () => head).replace("</style>", () => PAGE_CSS + "</style>")}<main><div class="wrap">\n<section class="pagehead"><h1>Hier is nu geen aanbieding</h1></section>\n<article class="prose"><p>Deze pagina bestaat op dit moment niet: er zijn te weinig aanbiedingen voor deze combinatie, of de aanbieding is afgelopen. Koffie is bijna elke week wel ergens in de aanbieding.</p><p id="near"></p><div class="btns">${knoppen}</div></article>\n</div></main>\n${footer}\n<script>\n${theme}\nconst K=${js(known)};let p=location.pathname.replace(/\\/+$/,"").split("/").filter(Boolean);while(p.length){const u="/"+p.join("/")+"/";if(K.includes(u)){document.getElementById("near").innerHTML='Misschien zoek je <a href="'+u+'">een bredere pagina</a>.';break}p.pop()}\n</script>\n</body>\n</html>\n`);
 } else fs.writeFileSync(path.join(OUT, "404.html"), `<!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Pagina niet gevonden | Koffieboonus</title><style>body{font:16px/1.5 system-ui,sans-serif;background:#FFF9E9;color:#2B1B0E;max-width:560px;margin:15vh auto;padding:0 16px}a{color:#4E341B}@media (prefers-color-scheme:dark){body{background:#16110C;color:#F5ECDD}a{color:#F5A25C}}</style></head><body><h1>Hier is nu geen aanbieding</h1><p>Deze pagina bestaat op dit moment niet: er zijn te weinig aanbiedingen voor deze combinatie, of de aanbieding is afgelopen.</p><p id="near"></p><p><a href="/">Bekijk alle koffie-aanbiedingen</a></p><script>const K=${js(known)};let p=location.pathname.replace(/\\/+$/,"").split("/").filter(Boolean);while(p.length){const u="/"+p.join("/")+"/";if(K.includes(u)){document.getElementById("near").innerHTML='Misschien zoek je <a href="'+u+'">een bredere pagina</a>.';break}p.pop()}</script></body></html>`);
+{ const n = pakketMap(OUT, raw.deals, today); if (n) console.log(`Verbeterpakket: filters en telregel vast in ${n} pagina's`); }
 { const n = letterschaalMap(OUT); if (n) console.log(`Letterschaal: ${n} pagina's`); } // als laatste: alle pagina's, ook 404 en informatiepagina's
 fs.writeFileSync(path.join(OUT, "paginas.json"), JSON.stringify(memo));
 fs.writeFileSync("gewijzigd.json", JSON.stringify(changed)); // voor indexnow.mjs (staat niet op de site)

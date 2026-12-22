@@ -65,7 +65,7 @@ export function nieuwsbriefInject(tpl, deals) {
 
 // Alinea voor de privacyverklaring (alleen als het blok aan staat).
 export function nieuwsbriefPrivacy() {
-  return NB_ON ? `<h2>Als je je aanmeldt voor de zondagmail</h2><p>Meld je je aan, dan bewaren we je e-mailadres om je elke zondag de koffieaanbiedingen te sturen (grondslag: toestemming). Kies je ook een supermarkt of soort koffie, dan bewaren we die erbij om de mail beter te laten passen. Dat alles staat bij onze nieuwsbriefdienst Laposta in Nederland; ons eigen tellertje bij Cloudflare geeft je aanmelding alleen door en bewaart je e-mailadres niet. Laposta krijgt ook het IP-adres van het moment van aanmelden, als bewijs dat jij je hebt aangemeld. Afmelden kan altijd met één klik onderaan elke mail; dan halen we je gegevens weg. We tellen of je de mail opent en op een link klikt, alleen om de mail beter te maken.</p>` : "";
+  return NB_ON ? `<h2>Als je je aanmeldt voor de zondagmail</h2><p>Meld je je aan, dan bewaren we je e-mailadres om je elke zondag de koffieaanbiedingen te sturen (grondslag: toestemming). Kies je ook een supermarkt, soort koffie of machine, dan bewaren we die erbij om de mail beter te laten passen. Dat alles staat bij onze nieuwsbriefdienst Laposta in Nederland; ons eigen tellertje bij Cloudflare geeft je aanmelding alleen door en bewaart je e-mailadres niet. Laposta krijgt ook het IP-adres van het moment van aanmelden, als bewijs dat jij je hebt aangemeld. Afmelden kan altijd met één klik onderaan elke mail; dan halen we je gegevens weg. We tellen of je de mail opent en op een link klikt, alleen om de mail beter te maken.</p>` : "";
 }
 
 // 8 dec (plan koffiemachines, akkoord Maurits): blok op de machinepagina's. Wie een machine kiest, koopt daarna elke week koffie:

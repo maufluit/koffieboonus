@@ -254,6 +254,20 @@ async function fetchAll(params){
   }
   return out;
 }
+// Noodrem: levert de bron ineens maar een deel, dan blijft de vorige versie van de site staan.
+// We vergelijken alleen aanbiedingen die vandaag nog zouden moeten gelden, dus een gewone folderwissel telt niet mee.
+// Geeft een reden terug, of null als alles in orde is. Na 2 dagen oude cijfers gaat de nieuwe levering toch door (met waarschuwing).
+export function noodrem(vorig,nieuw,today,uur=null){
+  if(!vorig||!Array.isArray(vorig.deals))return null;
+  const geldig=vorig.deals.filter(d=>d.end&&d.end>=today&&!(d.next&&d.from>today));
+  if(geldig.length<40)return null;
+  const oud=uur??(Date.now()-Date.parse(vorig.updated||0))/36e5;
+  if(oud>48)return null;
+  const nu=new Set(nieuw.map(d=>d.id)),weg=geldig.filter(d=>!nu.has(d.id));
+  if(weg.length>geldig.length/2)return `${weg.length} van de ${geldig.length} aanbiedingen die nog gelden, ontbreken ineens`;
+  for(const w of ["Albert Heijn","Jumbo"]){const v=geldig.filter(d=>d.shop===w).length;if(v>=10&&!nieuw.some(d=>d.shop===w))return `${w} had ${v} geldige aanbiedingen en nu geen enkele`}
+  return null;
+}
 async function main(){
   if(!KEY)throw new Error("PRIJSPROFEET_API_KEY ontbreekt");
   const today=new Date().toISOString().slice(0,10);
@@ -329,6 +343,11 @@ async function main(){
   if(wild.length){console.log("Onwaarschijnlijke prijs, niet getoond:\n"+wild.join("\n"));if(process.env.GITHUB_ACTIONS)console.log("::warning title=Onwaarschijnlijke prijs::"+wild.join(" | "))}
   console.log("Overgeslagen (eerste 30):\n"+[...skipped].slice(0,30).join("\n"));
   if(deals.filter(d=>!d.next).length<30)throw new Error("Te weinig aanbiedingen; deals.json blijft ongewijzigd.");
+  if(process.env.KB_NOODREM!=="uit"){
+    let live=null;try{const x=await fetch("https://koffieboonus.nl/deals.json",{signal:AbortSignal.timeout(15000)});if(x.ok)live=await x.json()}catch(e){console.warn("Noodrem: vorige versie niet op te halen ("+e.message+"), controle overgeslagen.")}
+    const reden=noodrem(live,deals,today);
+    if(reden){if(process.env.GITHUB_ACTIONS)console.log("::error title=Noodrem::"+reden+". De vorige versie van de site blijft staan.");throw new Error("Noodrem: "+reden+".")}
+  }
   let prev=null;try{prev=JSON.parse(fs.readFileSync("deals.json","utf8"))}catch{}
   if(prev&&JSON.stringify(prev.deals)===JSON.stringify(deals)){console.log("Geen wijzigingen: deals.json blijft zoals het was.");return}
   fs.writeFileSync("deals.json",JSON.stringify({updated:new Date().toISOString(),source:"PrijsProfeet",deals}));
