@@ -451,7 +451,9 @@ function card(x, st, pick, i) {
   const { p, pin = {}, badge, slot } = pick;
   const s = CFG.soorten[x.k] || {};
   const feats = (Array.isArray(pin.kenmerken) && pin.kenmerken.length ? pin.kenmerken : [...kenmerken(p, x.k), ...(s.algemeen || [])]).filter((v, j, a) => a.indexOf(v) === j).slice(0, 3);
-  const nadeel = pin.nadeel || (s.nadeel || {})[slot] || "";
+  let nadeel = pin.nadeel || (s.nadeel || {})[slot] || "";
+  // 22 dec (fout): een vanzelf gekozen vervanger met ingebouwde molen kreeg het standaardnadeel 'Geen molen'.
+  if (!pin.nadeel && /^geen molen/i.test(nadeel) && isMolen(p)) nadeel = (s.nadeel || {}).onze_keuze || "";
   const goId = pick.go;
   const img = p.img ? `<img src="${esc(p.img)}" alt="" width="84" height="96" loading="lazy" referrerpolicy="no-referrer" decoding="async">` : ICON;
   const price = p.rrp ? `<s>${eurP(p.rrp)}</s>${eurP(p.price)}<span class="kmsale">In de aanbieding</span>` : eurP(p.price);
