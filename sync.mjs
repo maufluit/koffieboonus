@@ -50,21 +50,34 @@ function typeFallback(p){
 // De bron noemt elke 'koop 2'-actie soms one_plus_one, ook een 2e halve prijs (fout gevonden 22 dec: 54 Douwe Egberts-producten bij Jumbo
 // stonden als 1+1 gratis, op jumbo.com was het 2e halve prijs). Het kortingspercentage verraadt het verschil: 1+1 = 50%, 2e halve prijs = 25%, 2+1 = 33%.
 // Past het percentage nergens bij, dan beloven we geen actie maar sturen we de bezoeker naar de voorwaarden.
+// 22 dec, uitleg van PrijsProfeet: one_plus_one is de hele familie 'koop er meer, krijg er een deel gratis of goedkoper', bij elke winkel.
+// promotional_text is het label zoals de winkel het zelf schrijft. Dat gaat voor; het percentage moet het bevestigen. Zonder label beslist het percentage.
 export const mismatch=[];
+export const labels={};
+export function winkelLabel(txt){
+  const t=String(txt||"").toLowerCase(),uit=[];
+  if(/(^|\D)1\s*\+\s*1(\D|$)/.test(t))uit.push(["1+1 gratis",2,50]);
+  if(/(^|\D)2\s*\+\s*1(\D|$)/.test(t))uit.push(["2+1 gratis",3,33.3]);
+  if(/(\b2(e|de)|\btweede)\s+(product\s+|artikel\s+)?(voor\s+de\s+)?halve\s+prijs|(\b2(e|de)|\btweede)\s+(product\s+|artikel\s+)?(aan\s+)?-?\s*50\s?%/.test(t))uit.push(["2e halve prijs",2,25]);
+  return uit.length===1?uit[0]:null; // geen of meer dan één label: niet zeker
+}
 export function dealOf(p){
   const q=p.multi_buy_quantity,t=p.promotion_type,kw=(p.promotional_keywords||[]).join(" ");
   const pct=p.savings_percentage>0?p.savings_percentage:(p.original_price>p.price?(1-p.price/p.original_price)*100:null);
   const near=(v,m)=>pct==null||Math.abs(v-pct)<=m;
   if(t==="one_plus_one"&&(q===2||q===3)){
-    const goed=q===3?near(33.3,4):near(50,5);
+    const lab=winkelLabel(p.promotional_text);
+    if(lab&&lab[1]===q&&near(lab[2],5)){labels[lab[0]]=(labels[lab[0]]||0)+1;return [lab[0],q]}
+    if(lab){mismatch.push(`${p.retailer}: ${p.brand||""} ${p.name} (label "${lab[0]}", ${q} stuks, ${pct==null?"?":Math.round(pct)}%) -> check voorwaarden`);return [`Nu voor ${E(p.price)} (check voorwaarden)`,1]}
+    const goed=pct!=null&&(q===3?near(33.3,4):near(50,5));
     if(pct==null)mismatch.push(`${p.retailer}: ${p.brand||""} ${p.name} (${q} stuks, percentage onbekend, actie niet te controleren)`);
     if(goed)return q===3?["2+1 gratis",3]:["1+1 gratis",2];
-    const w=`${p.retailer}: ${p.brand||""} ${p.name} (${q} stuks, ${Math.round(pct)}%)`;
-    if(q===2&&near(25,3)){mismatch.push(w+" -> 2e halve prijs");return ["2e halve prijs",2]}
+    const w=`${p.retailer}: ${p.brand||""} ${p.name} (${q} stuks, ${pct==null?"?":Math.round(pct)}%)`;
+    if(q===2&&pct!=null&&near(25,3)){mismatch.push(w+" -> 2e halve prijs");return ["2e halve prijs",2]}
     mismatch.push(w+" -> check voorwaarden");return [`Nu voor ${E(p.price)} (check voorwaarden)`,1];
   }
   if(/volume/i.test(kw))return ["Volume voordeel: "+E(p.price),1];
-  if(/halve prijs/i.test(kw))return ["2e halve prijs",2];
+  if(/halve prijs/i.test(kw)&&near(25,5))return ["2e halve prijs",2]; // 'halve prijs' met 50% is geen 2e halve prijs
   if(q>1&&p.multi_buy_price>0)return [`${q} voor ${E(p.multi_buy_price)}`,q];
   if(t==="multi_buy")return [`Nu voor ${E(p.price)} (check voorwaarden)`,1];
   return [`Nu voor ${E(p.price)}`,1];
@@ -325,6 +338,7 @@ async function main(){
   // Met de namen van de overgeslagen producten (max 5 per winkel), zodat te zien is of het filter te streng is of de korting te klein.
   if(missing.length){const msg="Geen aanbiedingen van: "+missing.map(n=>{const l=skippedBy[n]||[];return `${n} (overgeslagen koffieproducten: ${l.length}${l.length?": "+l.slice(0,5).join("; "):""})`}).join(" | ");console.log(msg);if(process.env.GITHUB_ACTIONS)console.log("::warning title=Supermarkt ontbreekt::"+msg)}
   if(unknownShops.size){const msg="Onbekende winkel overgeslagen (niet op de site): "+[...unknownShops].map(([r,n])=>`${r} (${n} koffieproduct${n===1?"":"en"})`).join(", ");console.log(msg);if(process.env.GITHUB_ACTIONS)console.log("::warning title=Onbekende winkel::"+msg)}
+  console.log("Label van de winkel gebruikt:",JSON.stringify(labels));
   if(mismatch.length)console.log(`Actie in de bron past niet bij het percentage (${new Set(mismatch).size}):\n`+[...new Set(mismatch)].slice(0,40).join("\n"));
   if(wild.length){console.log("Onwaarschijnlijke prijs, niet getoond:\n"+wild.join("\n"));if(process.env.GITHUB_ACTIONS)console.log("::warning title=Onwaarschijnlijke prijs::"+wild.join(" | "))}
   console.log("Overgeslagen (eerste 30):\n"+[...skipped].slice(0,30).join("\n"));
