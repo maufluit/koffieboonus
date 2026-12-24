@@ -7,7 +7,9 @@ import path from "node:path";
 let C = { aan: false };
 try { C = { ...C, ...JSON.parse(fs.readFileSync(process.env.KB_PAKKET || "pakket.json", "utf8")) }; } catch { /* geen bestand = uit */ }
 const on = k => C.aan === true && C[k] === true;
-export const PK = { merk: on("merk"), begin: on("begin"), gewoon: on("gewoon_eerst"), mk: on("meerkoop_per_winkel"), vraag: on("vraag_paginas"), pads: on("pads"), vanaf1: on("vanaf_1"), raak: on("raakvlak") };
+export const PK = { merk: on("merk"), begin: on("begin"), gewoon: on("gewoon_eerst"), mk: on("meerkoop_per_winkel"), vraag: on("vraag_paginas"), pads: on("pads"), vanaf1: on("vanaf_1"), raak: on("raakvlak"), links: on("winkellinks") };
+// "winkellinks": vanaf deze dag ook op de winkelpagina's (/lidl/ enz.). Eerder niet: meting winkelpagina's 13 jan 2027.
+export const WINKELLINKS_VANAF = C.winkellinks_winkels_vanaf || "9999-12-31";
 export const PK_PAGINAS = PK.vraag && Array.isArray(C.paginas) ? C.paginas : [];
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));

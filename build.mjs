@@ -12,7 +12,7 @@ import { NU, isCombo, nudgeInject } from "./nudge.mjs";
 import { winkelTitel } from "./titels.mjs"; // titels.json: winkelnaam vooraan + goedkoopste per kilo. Uit = site ongewijzigd. // nudging (nudge.json). Uit = site ongewijzigd.
 import { BN, VINDBAAR, PROEF, brandNote, autoShopHead } from "./bijna.mjs"; // bijna op pagina 1 (bijna.json). Uit = site ongewijzigd.
 import { KS, KANS_LEEG, kansTitel, kansLeegDesc, kansVraag, kansLinkAanbieding, kansCheap } from "./kansen.mjs"; // kansenlijst kleine zoektermen (kansen.json, 1 dec). Uit = site ongewijzigd.
-import { PK, PK_PAGINAS, pakketInject, pakketMap, merkVoor, later } from "./pakket.mjs"; // verbeterpakket (pakket.json). Uit = site ongewijzigd.
+import { PK, PK_PAGINAS, WINKELLINKS_VANAF, pakketInject, pakketMap, merkVoor, later } from "./pakket.mjs"; // verbeterpakket (pakket.json). Uit = site ongewijzigd.
 for (const u of PK_PAGINAS) KANS_LEEG.add(u); // pagina's met bewezen vraag: zelfde aanpak als leeg_paginas
 for (const u of KANS_LEEG) { VINDBAAR.add(u); PROEF.add(u); } // kansen.json "leeg_vindbaar": zelfde aanpak als de proef van 24 nov
 import { ZT, HEAD_TERMS, headOf as headOf0 } from "./zoektermen.mjs"; // grote zoektermen (zoektermen.json). Uit = site ongewijzigd.
@@ -343,6 +343,9 @@ function faqOf(p, list) {
 function relatedHtml(url, p) {
   const groups = [];
   const link = (q, text) => { const pg = pages.get(urlOf(q)); return pg && pg.indexable && pg.list.length ? `<li><a href="${urlOf(q)}">${esc(text ?? labelOf(q))}</a> ${OW ? (OW_TEL2 && pg.list.length < 2 ? "" : `<span class="n">${pg.list.length}</span>`) : `<span class="meta">(${pg.list.length})</span>`}</li>` : ""; };
+  // pakket.json "winkellinks": systeempagina -> alle supermarkten, en (vanaf een datum) winkelpagina -> alle systemen, ook zonder aanbieding.
+  const alleen = k => PK.links && Object.keys(p).length === 1 && !!p[k];
+  const leeg = q => { const u = urlOf(q), pg = pages.get(u); return SW.has(u) && pg && pg.indexable && !pg.list.length ? `<li><a href="${u}">${esc(q.shop && p.sys ? q.shop : q.sys)}</a> <span class="meta">nu niet</span></li>` : ""; };
   const has = k => p[k];
   const aSet = p.brand || p.sys;
   const ext = [];
@@ -352,6 +355,8 @@ function relatedHtml(url, p) {
   }
   if (!has("type")) ext.push(["Per soort", TYPES.map(v => link({ ...p, type: v }, cap(TYPE_WORD[v])))]);
   if (!has("shop")) ext.push(["Per supermarkt", SHOPS.map(v => link({ ...p, shop: v }, v))]);
+  if (alleen("sys")) { const g = ext.find(x => x[0] === "Per supermarkt"); g[1].push(...SHOPS.map(shop => leeg({ ...p, shop }))); }
+  if (alleen("shop") && String(updated).slice(0, 10) >= WINKELLINKS_VANAF) { const g = ext.find(x => x[0] === "Per systeem"); g[1].push(...SYSTEMS.map(sys => leeg({ ...p, sys }))); }
   for (const [title, items] of ext) { const li = items.filter(Boolean).join(""); if (li) groups.push(`<div class="grp"><h3>${title}</h3><ul class="links">${li}</ul></div>`); }
   // breder zoeken: één onderdeel weglaten
   const wider = [];

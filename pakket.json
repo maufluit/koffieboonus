@@ -8,7 +8,8 @@
     "vraag_paginas: pagina's die mensen aantoonbaar vinden (Search Console 23 nov t/m 20 dec: minstens 30 vertoningen, plek 13 of beter) blijven in Google als ze even leeg zijn. Stopregel: niet opgenomen of 'soft 404' = weer uit Google.",
     "pads: omschrijving van /pads/ met prijs per pad, en links met 'koffiepads aanbieding' vanaf pagina's over pads.",
     "vanaf_1: merken krijgen een pagina vanaf 1 aanbieding (was 3); op pagina's met 1 of 2 aanbiedingen staat 'Meer in de aanbieding'; adressen met precies dezelfde aanbiedingen als een bredere pagina sturen door.",
-    "raakvlak: knoppen op de telefoon makkelijker te raken; uitgeklapte lijst met de naam boven en de prijs eronder."
+    "raakvlak: knoppen op de telefoon makkelijker te raken; uitgeklapte lijst met de naam boven en de prijs eronder.",
+    "winkellinks (akkoord 24 dec): /nespresso/, /senseo/ en /dolce-gusto/ linken onder 'Per supermarkt' naar alle supermarkten, ook zonder aanbieding ('nu niet'). Vanaf winkellinks_winkels_vanaf linken de winkelpagina's ook naar hun eigen Nespresso-, Senseo- en Dolce Gusto-pagina."
   ],
   "aan": true,
   "merk": true,
@@ -19,6 +20,8 @@
   "pads": true,
   "vanaf_1": true,
   "raakvlak": true,
+  "winkellinks": true,
+  "winkellinks_winkels_vanaf": "2027-01-14",
   "paginas": [
     "/simon-levelt/cups/",
     "/de-koffiejongens/",
