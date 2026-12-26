@@ -129,7 +129,7 @@ export function writeRekenpagina(OUT, tpl, h) {
 <li><strong>Alleen als de prijs zeker is.</strong> Aanbiedingen waarbij het gewicht of het aantal niet duidelijk is, of waarbij je uit verschillende producten of maten mag kiezen, laten we weg. Een soort staat er pas bij vanaf ${MIN} vergelijkbare aanbiedingen.</li>
 <li><strong>Alleen koffie.</strong> Chocolademelk-, thee- en andere cups zonder koffie tellen niet mee.</li>
 <li><strong>Wat niet meetelt:</strong> melk, suiker, water, stroom en het apparaat zelf.</li>
-<li><strong>Geen prijzen van vroeger.</strong> We bewaren geen oude prijzen. Voor de vraag hoeveel duurder koffie is geworden verwijzen we naar de <a href="https://www.consumentenbond.nl/espressomachine/prijspeiling-koffie" rel="noopener">prijspeiling van de Consumentenbond</a>.</li>
+<li><strong>Geen prijzen van vroeger.</strong> We tonen hier alleen prijzen van vandaag. Voor de vraag hoeveel duurder koffie is geworden verwijzen we naar de <a href="https://www.consumentenbond.nl/espressomachine/prijspeiling-koffie" rel="noopener">prijspeiling van de Consumentenbond</a>.</li>
 </ul>
 <p>De cijfers worden elke nacht opnieuw berekend. Prijzen en aanbiedingen komen van PrijsProfeet; controleer de prijs altijd in de winkel.</p>
 <h2>Deze cijfers gebruiken?</h2>
