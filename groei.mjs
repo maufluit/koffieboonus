@@ -14,6 +14,7 @@ export const G = {
   dealtitels: CFG.dealtitels === true,
 };
 
+import { PK, MK_ZICHTBAAR } from "./pakket.mjs";
 const SITE = "https://koffieboonus.nl";
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
@@ -95,16 +96,19 @@ export function writeMeerkoop(out, tpl, h) {
     ...ld.map(o => `<script type="application/ld+json">${JSON.stringify(o).replace(/</g, "\\u003c")}</script>`),
   ].join("\n");
   const top = `<section class="pagehead"><nav class="crumbs" aria-label="Kruimelpad"><a href="/">Koffieboonus</a> › <span aria-current="page">${esc(h1)}</span></nav><h1>${esc(h1)}</h1><p class="intro">${esc(intro)}</p></section>`;
-  const body = n ? listHtml(list, { limit: 80 }) : `<div class="empty">Op dit moment is er geen koffie 1+1 gratis of 2e halve prijs. <a href="/">Bekijk alle koffie-aanbiedingen</a></div>`;
+  // pakket.json "meerkoop_per_winkel": per supermarkt, de eerste paar zichtbaar en de rest uitklapbaar (zelfde opbouw als in de browser)
+  const perWinkel = () => byShop.map(([s, c]) => { const l = list.filter(d => d.shop === s).sort((a, b) => b.pct - a.pct), rest = l.slice(MK_ZICHTBAAR);
+    return `<h2 class="wkh">${esc(s)} <span>${plural(c, "product", "producten")}</span></h2>${listHtml(l, { limit: MK_ZICHTBAAR })}${rest.length ? `<details class="wkm"><summary>Nog ${rest.length} bij ${esc(s)}</summary><div class="list">${listHtml(rest, { limit: 40 })}</div></details>` : ""}`; }).join("");
+  const body = n && PK.mk ? perWinkel() : n ? listHtml(list, { limit: 80 }) : `<div class="empty">Op dit moment is er geen koffie 1+1 gratis of 2e halve prijs. <a href="/">Bekijk alle koffie-aanbiedingen</a></div>`;
   const items = [];
   for (const [u, g] of h.cheapPages) if (g.indexable) items.push(`<li><a href="${u}">Goedkoopste ${esc(g.c.word)}</a></li>`);
   if (h.hubIndexable) items.push(`<li><a href="${h.HUB_URL}">Goedkoopste koffie: overzicht per soort</a></li>`);
   items.push(`<li><a href="/">Alle koffie-aanbiedingen</a></li>`);
   const bottom = `<section class="more"><h2>Ook bekijken</h2><div class="grp"><ul class="links">${items.join("")}</ul></div></section><section class="faq"><h2>Veelgestelde vragen</h2>${faq.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join("")}</section>`;
   const html = tpl
-    .replace("<body>", '<body class="hub">')
+    .replace("<body>", PK.mk && n ? "<body>" : '<body class="hub">')
     .replace("{{HEAD}}", () => head)
-    .replace("{{PRESETJS}}", () => `<script>window.PRESET=null;window.PLABEL=null;window.HUB=true;window.STATIC=true;</script>`)
+    .replace("{{PRESETJS}}", () => PK.mk && n ? `<script>window.PRESET=null;window.PLABEL=null;window.MULTI=true;window.STATIC=true;</script>` : `<script>window.PRESET=null;window.PLABEL=null;window.HUB=true;window.STATIC=true;</script>`)
     .replace("{{TOP}}", () => top)
     .replace("{{LIST}}", () => body)
     .replace("{{BOTTOM}}", () => bottom);

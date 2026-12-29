@@ -1,7 +1,7 @@
 // Vaste proeven voor fouten die ooit live stonden. Draaien: node test/proeven.mjs
 import assert from "node:assert";
+import {dealOf,typeOf,mapItems,unitPrice,noodrem} from "../sync.mjs";
 import {kiesPin} from "../pins.mjs";
-import {dealOf,typeOf,mapItems,unitPrice} from "../sync.mjs";
 const p=o=>({retailer:"jumbo",is_promotional:true,promotion_status:"active",valid_until:"2099-01-01",base_product_id:"x",...o});
 const t="2026-12-22";
 // 1+1 / 2e halve prijs / 2+1
@@ -47,6 +47,15 @@ assert.equal(up("20 stuks 20 capsules").pp,0.5);
 assert.equal(unitPrice({name:"Koffiepads zak 16/36 pads",type:"Pads",reg:"€5",deal:"Nu voor €5,00"}),null);
 // één product, niet twee
 assert.equal(mapItems(p({name:"Verwenkoffie Lekker warm of koud 8 x 17.8 g",brand:"Douwe Egberts",price:3.49,original_price:3.49,savings_percentage:25,promotion_type:"one_plus_one",multi_buy_quantity:2}),t).length,1);
+// noodrem: halve levering houdt de vorige site, een folderwissel niet
+const rij=(n,shop,end)=>Array.from({length:n},(_,i)=>({id:shop+i,shop,end}));
+const vorig={updated:"x",deals:[...rij(60,"Jumbo","2026-12-29"),...rij(40,"Albert Heijn","2026-12-27")]};
+assert.equal(noodrem(vorig,vorig.deals,t,5),null);
+assert.match(noodrem(vorig,rij(30,"Jumbo","2026-12-29"),t,5),/ontbreken/);
+assert.match(noodrem(vorig,rij(60,"Jumbo","2026-12-29"),t,5),/Albert Heijn/);
+assert.equal(noodrem(vorig,rij(60,"Jumbo","2026-12-29"),"2026-12-28",5),null);
+assert.equal(noodrem(vorig,[],t,60),null);
+assert.equal(noodrem(null,[],t),null);
 // reservekleuren
 const F=[{id:"1",price:80},{id:"2",price:75},{id:"3",price:70}];
 assert.equal(kiesPin({id:"1",reserve:["2","3"]},F).id,"1");
