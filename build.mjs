@@ -123,6 +123,8 @@ function add(p) {
     // een merkpagina dezelfde aanbiedingen heeft (alle Dolce Gusto bij Jumbo is nu Nescafé): zo zoeken mensen ernaar.
     const k = setKey(p);
     if (seenSets.has(k) && !(p.sys && p.shop && dims === 2)) { if (PK.vanaf1) DUBBEL.set(u, seenSets.get(k)); return; } // niet systeem + soort: /dolce-gusto/cups/ is gelijk aan /dolce-gusto/
+    // Klein merk (1 of 2 aanbiedingen): /roots/jumbo/ is dan gelijk aan /roots/ en stuurt door. Merkloze pagina's (bijv. /oploskoffie/aldi/) blijven gewoon staan.
+    if (PK.vanaf1 && p.brand && setKey({ brand: p.brand }) === k) { DUBBEL.set(u, urlOf({ brand: p.brand })); return; }
     seenSets.set(k, u);
   } else if (list.length && !(PK.vanaf1 && p.brand && list.length < 3)) seenSets.set(setKey(p), seenSets.get(setKey(p)) || u);
   pages.set(u, { p, list, indexable: dims === 0 || (dims === 1 ? list.length >= 1 : true) });
@@ -360,7 +362,7 @@ function relatedHtml(url, p) {
   for (const [title, items] of ext) { const li = items.filter(Boolean).join(""); if (li) groups.push(`<div class="grp"><h3>${title}</h3><ul class="links">${li}</ul></div>`); }
   // breder zoeken: één onderdeel weglaten
   const wider = [];
-  for (const k of ["shop", "type", "brand", "sys"]) if (p[k] && Object.keys(p).length >= 1) { const q = { ...p }; delete q[k]; const t = PK.pads && urlOf(q) === "/pads/" ? "Koffiepads aanbieding" : Object.keys(q).length ? labelOf(q) : "Alle koffie-aanbiedingen"; wider.push(`<li><a href="${urlOf(q)}">${esc(t)}</a></li>`); }
+  for (const k of ["shop", "type", "brand", "sys"]) if (p[k] && Object.keys(p).length >= 1) { const q = { ...p }; delete q[k]; if (!pages.has(urlOf(q)) && !DUBBEL.has(urlOf(q))) continue; /* geen link naar een pagina die niet bestaat */ const t = PK.pads && urlOf(q) === "/pads/" ? "Koffiepads aanbieding" : Object.keys(q).length ? labelOf(q) : "Alle koffie-aanbiedingen"; wider.push(`<li><a href="${urlOf(q)}">${esc(t)}</a></li>`); }
   if (wider.length) groups.push(`<div class="grp"><h3>Breder zoeken</h3><ul class="links">${wider.join("")}</ul></div>`);
   const cg = cheapLinks(p);
   if (cg) groups.unshift(cg);
